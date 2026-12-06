@@ -1,11 +1,11 @@
 # hey-claude-auto
 
 A small Android app that puts "Claude" in Android Auto as a messaging
-conversation: tap it, dictate, and the answer is read aloud.
+conversation: tap it, dictate, and tap the answer when it arrives to hear it.
 
 The app is deliberately thin. It turns what the driver says into one HTTP
 request to a separate relay service, and turns the reply into a message that
-Android Auto reads out. It is sideloaded on one phone and is not published
+Android Auto announces with the message sound and reads out when tapped. It is sideloaded on one phone and is not published
 to the Play Store.
 
 ## Status
@@ -16,16 +16,19 @@ with nothing new waiting. The results are in
 [docs/m0-desktop-head-unit.md](docs/m0-desktop-head-unit.md). Milestone 1 is
 planned in
 [docs/superpowers/plans/2026-12-02-hey-claude-auto-m1.md](docs/superpowers/plans/2026-12-02-hey-claude-auto-m1.md).
-The real app has not been started.
+Milestone 1, the real app, is in progress: the relay client, the settings
+screen and the turn loop are built; the hardware checklist in the plan has not
+been run yet.
 
 ## Building
 
 CI tests, lints and builds debug APKs on every pull request and attaches them
-to the workflow run as an artifact. To build locally you need a JDK (17 or
+to the workflow run as artifacts: `hey-claude-debug-apk` is the app, and
+`hey-claude-m0-debug-apks` the M0 spike. To build locally you need a JDK (17 or
 newer) and the Android SDK, with `ANDROID_HOME` pointing at it:
 
 ```sh
-./gradlew :spike:assembleDebug
+./gradlew :app:assembleDebug
 ```
 
 ## This repo is public
