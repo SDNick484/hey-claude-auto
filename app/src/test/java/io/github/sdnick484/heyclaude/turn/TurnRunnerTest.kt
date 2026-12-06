@@ -5,13 +5,16 @@ import android.content.Context
 import io.github.sdnick484.heyclaude.EXAMPLE_SETTINGS
 import io.github.sdnick484.heyclaude.FakeRelay
 import io.github.sdnick484.heyclaude.conversation.ConversationStore
+import io.github.sdnick484.heyclaude.relay.FailureKind
 import io.github.sdnick484.heyclaude.relay.TurnOutcome
 import io.github.sdnick484.heyclaude.runStartedServices
+import io.github.sdnick484.heyclaude.speech.Spoken
 import io.github.sdnick484.heyclaude.useFakeRelay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,12 +29,13 @@ class TurnRunnerTest {
     private val relay = FakeRelay()
     private lateinit var conversation: ConversationStore
     private lateinit var runner: TurnRunner
+    private val pauses = mutableListOf<Long>()
 
     @Before
     fun setUp() {
         conversation = ConversationStore(app.getSharedPreferences("runner-test", Context.MODE_PRIVATE))
         conversation.reset()
-        runner = TurnRunner({ EXAMPLE_SETTINGS }, conversation, { relay })
+        runner = TurnRunner({ EXAMPLE_SETTINGS }, conversation, { relay }, pause = { pauses += it })
     }
 
     private fun texts() = conversation.snapshot().map { it.text }
@@ -101,6 +105,74 @@ class TurnRunnerTest {
         assertEquals(listOf("c1"), relay.ended)
         assertNull(conversation.conversationId())
         assertEquals(listOf("What do you need?"), texts())
+    }
+
+    @Test
+    fun `not configured speaks and sends nothing`() {
+        val unconfigured = TurnRunner({ null }, conversation, { relay })
+
+        assertEquals(Spoken.NOT_CONFIGURED, unconfigured.run("hello"))
+        assertTrue(relay.requests.isEmpty())
+    }
+
+    @Test
+    fun `blank dictation sends nothing`() {
+        assertEquals(Spoken.DIDNT_CATCH, runner.run("  "))
+        assertTrue(relay.requests.isEmpty())
+    }
+
+    @Test
+    fun `a connect failure is retried once with the same turn id`() {
+        relay.answer(TurnOutcome.Failure(FailureKind.CONNECT), TurnOutcome.Reply("c1", "Four.", false))
+
+        assertEquals("Four.", runner.run("two plus two"))
+        assertEquals(2, relay.requests.size)
+        assertEquals(relay.requests[0].turnId, relay.requests[1].turnId)
+        assertEquals(listOf(2_000L), pauses)
+    }
+
+    @Test
+    fun `a second connect failure is spoken`() {
+        relay.answer(TurnOutcome.Failure(FailureKind.CONNECT), TurnOutcome.Failure(FailureKind.CONNECT))
+
+        assertEquals(Spoken.CANT_REACH, runner.run("two plus two"))
+        assertEquals(2, relay.requests.size)
+    }
+
+    @Test
+    fun `a read timeout is not retried`() {
+        relay.answer(TurnOutcome.Failure(FailureKind.TIMEOUT))
+
+        assertEquals(Spoken.TOO_SLOW, runner.run("two plus two"))
+        assertEquals(1, relay.requests.size)
+    }
+
+    @Test
+    fun `a failure keeps the conversation id`() {
+        relay.answer(
+            TurnOutcome.Reply("c1", "Four.", false),
+            TurnOutcome.Failure(FailureKind.RELAY_ERROR, "upstream_error", "I couldn't reach Claude just now."),
+        )
+
+        runner.run("two plus two")
+        assertEquals("I couldn't reach Claude just now.", runner.run("and doubled"))
+
+        assertEquals("c1", conversation.conversationId())
+    }
+
+    @Test
+    fun `a failed secret turn still never shows the secret`() {
+        relay.answer(
+            TurnOutcome.Reply("c1", "Say your passphrase.", true),
+            TurnOutcome.Failure(FailureKind.CONNECT),
+            TurnOutcome.Failure(FailureKind.CONNECT),
+        )
+
+        runner.run("open the garage")
+        runner.run("open sesame")
+
+        assertFalse(texts().contains("open sesame"))
+        assertFalse(conversation.expectsSecret())
     }
 
     @Test

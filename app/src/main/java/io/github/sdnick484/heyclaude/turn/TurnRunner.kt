@@ -8,6 +8,7 @@ import io.github.sdnick484.heyclaude.relay.RelayApi
 import io.github.sdnick484.heyclaude.relay.TurnOutcome
 import io.github.sdnick484.heyclaude.relay.TurnRequest
 import io.github.sdnick484.heyclaude.settings.Settings
+import io.github.sdnick484.heyclaude.speech.Spoken
 import java.util.UUID
 
 /**
@@ -21,17 +22,22 @@ class TurnRunner(
     private val conversation: ConversationStore,
     private val relay: (Settings) -> RelayApi,
     private val newTurnId: () -> String = { UUID.randomUUID().toString() },
+    private val pause: (Long) -> Unit = { Thread.sleep(it) },
 ) {
     /** Returns the line that was added from Claude. */
     fun run(text: String): String {
         val started = SystemClock.elapsedRealtime()
+        if (text.isBlank()) {
+            conversation.addFromClaude(Spoken.DIDNT_CATCH)
+            return Spoken.DIDNT_CATCH
+        }
         val secret = conversation.expectsSecret()
         conversation.addFromUser(text, secret)
         val current = settings()
         val outcome = if (current == null) {
             TurnOutcome.Failure(FailureKind.NOT_CONFIGURED)
         } else {
-            relay(current).turn(TurnRequest(newTurnId(), text, conversation.conversationId(), secret))
+            send(relay(current), TurnRequest(newTurnId(), text, conversation.conversationId(), secret))
         }
         val line = when (outcome) {
             is TurnOutcome.Reply -> {
@@ -40,12 +46,23 @@ class TurnRunner(
             }
             is TurnOutcome.Failure -> {
                 if (secret) conversation.clearSecret()
-                outcome.spoken ?: "Something went wrong."
+                Spoken.forFailure(outcome)
             }
         }
         conversation.addFromClaude(line)
         log(outcome, SystemClock.elapsedRealtime() - started)
         return line
+    }
+
+    /**
+     * Sends the turn, and once more after [RETRY_PAUSE_MS] if the connection was never made. The
+     * same turn id makes the retry safe. A timeout is not retried: the relay may still be running it.
+     */
+    private fun send(api: RelayApi, request: TurnRequest): TurnOutcome {
+        val first = api.turn(request)
+        if (first !is TurnOutcome.Failure || first.kind != FailureKind.CONNECT) return first
+        pause(RETRY_PAUSE_MS)
+        return api.turn(request)
     }
 
     /** Ends the current conversation on the relay, if there is one, and starts afresh here. */
@@ -66,5 +83,6 @@ class TurnRunner(
 
     companion object {
         const val TAG = "HeyClaude"
+        const val RETRY_PAUSE_MS = 2_000L
     }
 }

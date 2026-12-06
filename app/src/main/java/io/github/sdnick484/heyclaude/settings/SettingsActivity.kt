@@ -16,6 +16,7 @@ import io.github.sdnick484.heyclaude.R
 import io.github.sdnick484.heyclaude.relay.RelayClient
 import io.github.sdnick484.heyclaude.relay.TurnOutcome
 import io.github.sdnick484.heyclaude.relay.TurnRequest
+import io.github.sdnick484.heyclaude.speech.Spoken
 import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -76,7 +77,7 @@ class SettingsActivity : Activity() {
                     client.endConversation(outcome.conversationId)
                     outcome.reply
                 }
-                is TurnOutcome.Failure -> outcome.kind.name
+                is TurnOutcome.Failure -> Spoken.forFailure(outcome)
             }
             runOnUiThread { if (!isDestroyed) result.text = shown }
         }
