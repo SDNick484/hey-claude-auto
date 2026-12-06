@@ -19,4 +19,7 @@
     <string name="saved">Saved.</string>
     <string name="save_first">Save the settings first.</string>
     <string name="sending">Sending. This can take up to a minute.</string>
+
+    <string name="channel_running">Turn in progress</string>
+    <string name="working_on_it">Working on it</string>
 </resources>

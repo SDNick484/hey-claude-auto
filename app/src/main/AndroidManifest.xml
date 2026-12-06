@@ -3,6 +3,10 @@
 
     <!-- Every turn is one HTTPS request to the relay. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Replies reach the car as notifications. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A turn runs in a short foreground service while the relay answers. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application
         android:allowBackup="false"
@@ -21,5 +25,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Receives the reply and mark-as-read actions. Never shows any UI. -->
+        <receiver
+            android:name=".notify.ReplyReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".turn.TurnService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
     </application>
 </manifest>
