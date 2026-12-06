@@ -210,6 +210,11 @@ first over USB, then wirelessly (the usual way). Both APKs from CI run
 | 6 | Car, wireless | Pass for Claude N: read when tapped, reply by voice, echo came back. |
 | 7 | Car, wireless | Pass for Claude N: echo read at 19:49:33, next reply at 19:49:52, nothing posted in between. |
 | 8 | Car, wireless | Pass for Claude N: the quiet message was found, read and replied to. |
+| 1, 5, 6 | DHU, second session (20:39) | The launcher listed Claude N and two Claude T entries. Android Auto's log names them: `spike.t/.car.SpikeCarAppService` (the Car App Library app, which opened the car screen: `CAR SCREEN created` at 20:41:04), and `spike.t/.MainActivity` and `spike.n/.MainActivity` (Android Auto's own messaging entries for each app's notifications). Tapping Claude N started Android Auto's messaging screen (`GH.MessagingCarAppSrvc: Messaging app start: Claude N`). Claude N's heads-up message was shown (`GH.NotifMsgAppConn: Processing notification from package` at 20:41:29). |
+
+Android Auto lists a messaging-notification app in its launcher as an entry of
+its own, which opens Android Auto's messaging screen. So the Claude T the car
+listed wirelessly was most likely that entry, not the Car App Library app.
 
 In the car, a new message from either app is not read aloud until it is
 tapped. Claude N's new messages play the message sound; Claude T's do not.
@@ -221,7 +226,8 @@ arrives through the same reply action as speech.
 
 Seen once and not explained:
 
-- The DHU never showed Claude N's messages, while the real car did.
+- In the first DHU session, the DHU neither listed Claude N nor showed its
+  messages. In the second, after the car session, it did both.
 - Over USB, the car did not show Claude T or its messages; wirelessly it did.
 - Claude T's messages were silent in the car although they are posted on the
   same high-importance channel as Claude N's.

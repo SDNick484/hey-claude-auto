@@ -50,7 +50,8 @@ Added after M0 (2026-12-05):
 **Closed on 2026-12-05: Branch N.** Nick ran M0 on the DHU and in the real car; the step-by-step results are under "Results, 2026-12-05" in `docs/m0-desktop-head-unit.md`. In short:
 
 - Claude T's car screen worked on the DHU (steps 1, 2 and 4; step 3 only after a tap) but never ran in the real car. Over USB the car did not list it; wirelessly it was listed, yet tapping it opened Android Auto's own messaging screen and its turns arrived as notification replies, exactly like Claude N. What T adds over N did not run in the car.
-- Claude N passed steps 6, 7 and 8 in the real car, wirelessly. Its messages never appeared on the DHU.
+- Claude N passed steps 6, 7 and 8 in the real car, wirelessly. Its messages did not appear in the first DHU session and did in a second one, after the car session.
+- A second DHU session showed why the car listed Claude T wirelessly: Android Auto adds its own launcher entry for any messaging-notification app, and that entry opens Android Auto's messaging screen, not the app's car screen. The DHU listed both Claude T entries side by side.
 - In the car, a new message from either app is read aloud only when tapped. Claude N's play the message sound.
 
 Step 7 passed, so Branch N needs no "What do you need?" after every reply: once a conversation exists, tapping Claude in the car's launcher reaches it.
@@ -345,7 +346,7 @@ Chosen at the gate on 2026-12-05. M0 steps 7 and 8 both passed in the real car, 
 
 Run on the phone (a Pixel 9 Pro XL, Android 17). **Steps are never renumbered or removed.** A step that stops applying is struck through and kept; new steps go at the end. Each step names the assumptions it confirms (see the next section). Report, for each step, what you observed. Run `adb logcat -G 16M` before starting, and send `adb logcat -d -s HeyClaude` at the end; away from the laptop, a screenshot of what you saw will do.
 
-M0 showed that the DHU does not display Claude N's messages and the real car does. So every step that needs the car (8 to 11, 16, 17, 20 and 21) runs **in the real car, parked**, connected wirelessly as usual unless the step says otherwise. Steps 1 to 7 need only the phone and the laptop.
+Every step that needs the car (8 to 11, 16, 17, 20 and 21) counts only when run **in the real car, parked**, connected wirelessly as usual unless the step says otherwise. The DHU may be used to rehearse them: in M0 it showed Claude N's messages in its second session but not its first (AA-DHU-SHOWS-N). Steps 1 to 7 need only the phone and the laptop.
 
 Steps 13 to 15 were for Branch T and are struck through. Steps 12 and 19 are struck through because the preamble now covers them.
 
@@ -426,13 +427,13 @@ Each has a name the checklist cites. Status is **unchecked** unless the entry sa
 
 **Android Auto**
 - **AA-T-EMPTY-START**: tapping a templated `ConversationItem` with no unread message opens dictation and delivers `onTextReply`. **Verified on the DHU only** (M0 run, steps 2 and 4); it never ran in the real car. Not relied on: Branch T was not built.
-- **AA-T-REAL-CAR-SIDELOAD**: a sideloaded Car App Library messaging app appears in a real car's launcher and opens its car screen. **Contradicted** (M0 run, step 10): over USB the car did not list Claude T; wirelessly it was listed, but tapping it opened Android Auto's own messaging screen and its car screen never started. Not relied on.
+- **AA-T-REAL-CAR-SIDELOAD**: a sideloaded Car App Library messaging app appears in a real car's launcher and opens its car screen. **Contradicted** (M0 run, step 10): over USB the car did not list Claude T; wirelessly it was listed, but tapping it opened Android Auto's own messaging screen and its car screen never started. The second DHU session showed Android Auto adding a messaging entry of its own for Claude T beside the car app, so the entry the car listed was most likely that one. Not relied on.
 - **AA-N-REENTRY**: a notification conversation that has been heard can be replied to again with no new message. **Verified** (M0 run, step 7, real car, wireless). M1 step 17 re-checks it on the real app.
 - **AA-N-QUIET-REACHABLE**: a message on a low-importance channel can still be found and replied to in the car. **Verified** (M0 run, step 8, real car, wireless). M1 step 16.
 - **AA-REPLY-ANNOUNCED-LATE**: corrected after the M0 run, which found that a new message is read aloud only when tapped. The claim is now: a `MessagingStyle` reply on a high-importance channel, posted 10 to 60 seconds after dictation, plays the message sound in the car and is read aloud when tapped. **Verified at a 3 second delay** (M0 run, Claude N); unchecked at 10 to 60 seconds (M1 step 8). Claude T's messages were silent, not explained; not relied on.
 - **AA-SHOWS-DICTATION**: whether Android Auto shows or keeps the dictated text (the passphrase) outside the app. The app cannot control this either way; the checklist only records it.
 - **AA-SUGGESTED-REPLIES**: Android Auto offers suggested replies, and a tapped one arrives through the same reply action as speech, as text. **Verified** (M0 run: emoji chips arrived as `HEARD via notification reply action`).
-- **AA-DHU-SHOWS-N**: the DHU shows a sideloaded notification-only app's messages. **Contradicted** on DHU 2.0 with Android Auto 18.1 (M0 run, steps 6 and 8, Unknown sources on), while the real car showed them. Not explained. That is why the car steps run in the real car.
+- **AA-DHU-SHOWS-N**: the DHU shows a sideloaded notification-only app's messages. **Mixed** on DHU 2.0 with Android Auto 18.1: the first DHU session (steps 6 and 8, Unknown sources on) neither listed Claude N nor showed its messages; a second session, after the car session, listed it and showed its heads-up message (20:41:29). What changed is not explained. That is why the car steps count only in the real car.
 - **AA-USB-VS-WIRELESS**: an app that works in the car wirelessly also works over USB. Seen once, not explained: over USB the same car showed neither Claude T nor its messages; wirelessly it showed both. Claude N was listed over USB but not tried further. M1 step 21.
 - **AA-N-DISMISS-REMOVES**: swiping Claude's message away on the phone removes the conversation from the car, and the quiet re-post brings it back. M1 step 20.
 
