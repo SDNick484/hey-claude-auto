@@ -46,6 +46,8 @@ class SettingsActivity : Activity() {
             clientId.setText(it.clientId)
         }
         showSecretHint()
+        // A force-stop or an app update removes Claude's message, and with it the car's way in.
+        if (store.load() != null) StandingMessage.post(this)
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         }
@@ -83,14 +85,17 @@ class SettingsActivity : Activity() {
         }
         result.text = getString(R.string.sending)
         background.execute {
-            val client = RelayClient(settings)
-            val outcome = client.turn(TurnRequest(UUID.randomUUID().toString(), TEST_TEXT, null, secret = false))
-            val shown = when (outcome) {
-                is TurnOutcome.Reply -> {
-                    client.endConversation(outcome.conversationId)
-                    outcome.reply
+            val shown = try {
+                val client = RelayClient(settings)
+                when (val outcome = client.turn(TurnRequest(UUID.randomUUID().toString(), TEST_TEXT, null, secret = false))) {
+                    is TurnOutcome.Reply -> {
+                        client.endConversation(outcome.conversationId)
+                        outcome.reply
+                    }
+                    is TurnOutcome.Failure -> Spoken.forFailure(outcome)
                 }
-                is TurnOutcome.Failure -> Spoken.forFailure(outcome)
+            } catch (_: Exception) {
+                Spoken.APP_FAULT
             }
             runOnUiThread { if (!isDestroyed) result.text = shown }
         }
@@ -116,6 +121,8 @@ class SettingsActivity : Activity() {
             SettingsProblem.URL_HAS_QUERY_OR_FRAGMENT -> R.string.problem_url_query
             SettingsProblem.CLIENT_ID_FORMAT -> R.string.problem_client_id
             SettingsProblem.SECRET_EMPTY -> R.string.problem_secret_empty
+            SettingsProblem.URL_INVALID -> R.string.problem_url_invalid
+            SettingsProblem.SECRET_FORMAT -> R.string.problem_secret_format
         },
     )
 

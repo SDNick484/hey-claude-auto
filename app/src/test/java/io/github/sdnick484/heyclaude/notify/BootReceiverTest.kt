@@ -60,6 +60,18 @@ class BootReceiverTest {
     }
 
     @Test
+    fun `an app update posts the standing message`() {
+        AppSettings.store(app).save(EXAMPLE_SETTINGS)
+        val replaced = Intent(Intent.ACTION_MY_PACKAGE_REPLACED).setPackage(app.packageName)
+        val registered = app.packageManager.queryBroadcastReceivers(replaced, 0)
+        assertEquals(BootReceiver::class.java.name, registered.single().activityInfo.name)
+
+        BootReceiver().onReceive(app, replaced)
+
+        assertTrue(Notifier.isShowing(app))
+    }
+
+    @Test
     fun `boot without settings posts nothing`() {
         BootReceiver().onReceive(app, boot)
 

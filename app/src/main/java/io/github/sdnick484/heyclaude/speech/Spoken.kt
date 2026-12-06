@@ -15,6 +15,7 @@ object Spoken {
     const val RELAY_FAULT = "Something went wrong at the relay. Try again in a moment."
     const val UNREADABLE = "The relay sent an answer I couldn't read."
     const val DIDNT_CATCH = "I didn't catch that."
+    const val APP_FAULT = "Something went wrong on the phone. Try again in a moment."
 
     fun forFailure(f: TurnOutcome.Failure): String = f.spoken ?: when (f.kind) {
         FailureKind.NOT_CONFIGURED -> NOT_CONFIGURED

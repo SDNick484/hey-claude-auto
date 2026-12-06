@@ -41,5 +41,6 @@ class SpokenTest {
             Spoken.forFailure(Failure(FailureKind.UNREADABLE)),
         )
         assertEquals("I didn't catch that.", Spoken.DIDNT_CATCH)
+        assertEquals("Something went wrong on the phone. Try again in a moment.", Spoken.APP_FAULT)
     }
 }

@@ -26,9 +26,13 @@ class ConversationStoreTest {
     }
 
     @Test
-    fun `expect secret lapses after its window`() {
+    fun `expect secret holds until the relay answers`() {
         ConversationStore(prefs, clock = { 0L }).onReply("c1", expectSecret = true)
 
-        assertFalse(ConversationStore(prefs, clock = { 120_001L }).expectsSecret())
+        val muchLater = ConversationStore(prefs, clock = { 10 * 60 * 60 * 1000L })
+        assertTrue(muchLater.expectsSecret())
+
+        muchLater.onReply("c1", expectSecret = false)
+        assertFalse(muchLater.expectsSecret())
     }
 }

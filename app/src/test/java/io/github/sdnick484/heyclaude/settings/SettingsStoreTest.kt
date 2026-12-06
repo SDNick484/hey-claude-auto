@@ -60,6 +60,18 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun `a keystore fault loads as not configured without wiping the settings`() {
+        SettingsStore(prefs, xor).save(example)
+        val faulty = object : SecretBox {
+            override fun seal(plain: ByteArray) = plain
+            override fun open(sealed: ByteArray): ByteArray = throw java.security.ProviderException("keystore busy")
+        }
+
+        assertNull(SettingsStore(prefs, faulty).load())
+        assertEquals(example, SettingsStore(prefs, xor).load())
+    }
+
+    @Test
     fun `clear forgets everything`() {
         val store = SettingsStore(prefs, xor)
         store.save(example)

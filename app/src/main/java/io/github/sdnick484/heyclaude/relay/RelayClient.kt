@@ -78,7 +78,10 @@ class RelayClient(
     private sealed interface Sent {
         data class Answered(val status: Int, val body: String) : Sent
 
-        /** Nothing reached the relay, so the turn certainly did not run. */
+        /**
+         * No answer was read: nothing reached the relay, or the connection broke before its answer.
+         * Retrying with the same turn id is safe; the relay answers a repeated id from its record.
+         */
         data object NotConnected : Sent
 
         /** The request went out and no answer came in time. The turn may still be running. */
@@ -86,15 +89,24 @@ class RelayClient(
     }
 
     private fun post(path: String, json: String?): Sent {
-        val connection = URL(settings.relayUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
+        val connection = try {
+            URL(settings.relayUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
+        } catch (_: IOException) {
+            return Sent.NotConnected
+        }
         try {
             connection.requestMethod = "POST"
             connection.instanceFollowRedirects = false
             connection.useCaches = false
             connection.connectTimeout = connectTimeoutMs
             connection.readTimeout = readTimeoutMs
-            connection.setRequestProperty("CF-Access-Client-Id", settings.clientId)
-            connection.setRequestProperty("CF-Access-Client-Secret", settings.clientSecret)
+            try {
+                connection.setRequestProperty("CF-Access-Client-Id", settings.clientId)
+                connection.setRequestProperty("CF-Access-Client-Secret", settings.clientSecret)
+            } catch (_: IllegalArgumentException) {
+                // A character no header may carry. The exception's message would hold the token: drop it.
+                return Sent.NotConnected
+            }
             connection.setRequestProperty("Accept", "application/json")
             val bytes = (json ?: "").toByteArray(Charsets.UTF_8)
             if (json != null) connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")

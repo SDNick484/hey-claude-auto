@@ -9,7 +9,9 @@ import java.util.concurrent.CopyOnWriteArraySet
 /**
  * The one conversation with Claude. Messages are held in memory only, seeded with [SEED] so the
  * car always has something to reply to. What must survive the process is persisted: the relay's
- * conversation id, and until when the next turn is the passphrase.
+ * conversation id, and whether the next turn is the passphrase. That lasts until the relay
+ * answers a turn, however long it takes: the relay treats the next message as the attempt
+ * whatever its age, so sending it as anything but secret could only expose it.
  */
 @SuppressLint("ApplySharedPref")
 class ConversationStore(
@@ -47,19 +49,14 @@ class ConversationStore(
 
     fun conversationId(): String? = prefs.getString(KEY_ID, null)
 
-    fun expectsSecret(): Boolean = clock() < prefs.getLong(KEY_SECRET_UNTIL, 0L)
+    fun expectsSecret(): Boolean = prefs.getBoolean(KEY_EXPECT_SECRET, false)
 
     /** Records what the relay said about the conversation after a reply. */
     fun onReply(conversationId: String, expectSecret: Boolean) {
         prefs.edit().apply {
             putString(KEY_ID, conversationId)
-            if (expectSecret) putLong(KEY_SECRET_UNTIL, clock() + SECRET_WINDOW_MS) else remove(KEY_SECRET_UNTIL)
+            putBoolean(KEY_EXPECT_SECRET, expectSecret)
         }.commit()
-    }
-
-    /** The passphrase turn has been sent (or given up on): the next turn is an ordinary one. */
-    fun clearSecret() {
-        prefs.edit().remove(KEY_SECRET_UNTIL).commit()
     }
 
     /** Forgets everything and goes back to the seed message alone. */
@@ -93,10 +90,7 @@ class ConversationStore(
         const val SEED = "What do you need?"
         const val SECRET_PLACEHOLDER = "(passphrase)"
 
-        /** How long after "Say your passphrase." the next turn is still sent as secret. */
-        const val SECRET_WINDOW_MS = 120_000L
-
         private const val KEY_ID = "conversation_id"
-        private const val KEY_SECRET_UNTIL = "secret_until"
+        private const val KEY_EXPECT_SECRET = "expect_secret"
     }
 }

@@ -26,6 +26,9 @@ class SettingsStore(private val prefs: SharedPreferences, private val box: Secre
         } catch (_: IllegalArgumentException) {
             clear()
             null
+        } catch (_: Exception) {
+            // A fault in the keystore itself, not in what is stored: try again next time.
+            null
         }
     }
 

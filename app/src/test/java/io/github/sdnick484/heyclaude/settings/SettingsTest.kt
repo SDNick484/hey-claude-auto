@@ -39,6 +39,21 @@ class SettingsTest {
     }
 
     @Test
+    fun `a url that does not parse or has no host is refused`() {
+        assertTrue(SettingsProblem.URL_INVALID in problems(url = "https://relay.example.com:44x"))
+        assertTrue(SettingsProblem.URL_INVALID in problems(url = "https://"))
+        assertFalse(SettingsProblem.URL_INVALID in problems(url = "https://relay.example.com/"))
+    }
+
+    @Test
+    fun `the client id and secret must be printable ascii`() {
+        assertTrue(SettingsProblem.CLIENT_ID_FORMAT in problems(id = "abcé.access"))
+        assertTrue(SettingsProblem.SECRET_FORMAT in problems(secret = "sécret"))
+        assertTrue(SettingsProblem.SECRET_FORMAT in problems(secret = "sec ret"))
+        assertFalse(SettingsProblem.SECRET_FORMAT in problems(secret = "Ab1-_~!x"))
+    }
+
+    @Test
     fun `an empty secret is refused`() {
         assertTrue(SettingsProblem.SECRET_EMPTY in problems(secret = "  "))
     }

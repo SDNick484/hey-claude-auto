@@ -172,7 +172,33 @@ class TurnRunnerTest {
         runner.run("open sesame")
 
         assertFalse(texts().contains("open sesame"))
+        assertTrue("the relay never saw it, so the next turn is still the attempt", conversation.expectsSecret())
+    }
+
+    @Test
+    fun `a second try of the passphrase after a failure is still secret`() {
+        relay.answer(
+            TurnOutcome.Reply("c1", "Say your passphrase.", true),
+            TurnOutcome.Failure(FailureKind.CONNECT),
+            TurnOutcome.Failure(FailureKind.CONNECT),
+            TurnOutcome.Reply("c1", "Done.", false),
+        )
+
+        runner.run("open the garage")
+        runner.run("open sesame")
+        runner.run("open sesame")
+
+        assertEquals(true, relay.requests[3].secret)
+        assertFalse(texts().contains("open sesame"))
         assertFalse(conversation.expectsSecret())
+    }
+
+    @Test
+    fun `a crash inside a turn still ends in a spoken line`() {
+        val crashing = TurnRunner({ EXAMPLE_SETTINGS }, conversation, { throw IllegalStateException("boom") })
+
+        assertEquals(Spoken.APP_FAULT, crashing.run("two plus two"))
+        assertEquals(Spoken.APP_FAULT, texts().last())
     }
 
     @Test

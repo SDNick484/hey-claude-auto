@@ -191,6 +191,22 @@ class RelayClientTest {
     }
 
     @Test
+    fun `a relay url that does not parse is a connect failure`() {
+        val broken = Settings("https://relay.example.com:44x", "phone-id.access", "phone-secret")
+
+        assertEquals(TurnOutcome.Failure(FailureKind.CONNECT), RelayClient(broken).turn(request()))
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `a token it cannot put in a header is a connect failure`() {
+        val broken = Settings(server.url("/").toString(), "phone-id.access", "phone\nsecret")
+
+        assertEquals(TurnOutcome.Failure(FailureKind.CONNECT), RelayClient(broken).turn(request()))
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
     fun `end conversation posts to the end path`() {
         server.enqueue(MockResponse.Builder().code(204).build())
 

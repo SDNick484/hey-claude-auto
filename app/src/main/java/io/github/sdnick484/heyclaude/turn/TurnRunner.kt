@@ -33,24 +33,29 @@ class TurnRunner(
         }
         val secret = conversation.expectsSecret()
         conversation.addFromUser(text, secret)
-        val current = settings()
-        val outcome = if (current == null) {
-            TurnOutcome.Failure(FailureKind.NOT_CONFIGURED)
-        } else {
-            send(relay(current), TurnRequest(newTurnId(), text, conversation.conversationId(), secret))
+        val outcome = try {
+            val current = settings()
+            if (current == null) {
+                TurnOutcome.Failure(FailureKind.NOT_CONFIGURED)
+            } else {
+                send(relay(current), TurnRequest(newTurnId(), text, conversation.conversationId(), secret))
+            }
+        } catch (e: Exception) {
+            // Never let a fault end the turn in silence. Log the kind only: a message can hold a secret.
+            Log.w(TAG, "turn crashed ${e.javaClass.simpleName}")
+            null
         }
         val line = when (outcome) {
             is TurnOutcome.Reply -> {
                 conversation.onReply(outcome.conversationId, outcome.expectSecret)
                 outcome.reply
             }
-            is TurnOutcome.Failure -> {
-                if (secret) conversation.clearSecret()
-                Spoken.forFailure(outcome)
-            }
+            // A failure leaves a pending passphrase pending: the relay may never have seen the attempt.
+            is TurnOutcome.Failure -> Spoken.forFailure(outcome)
+            null -> Spoken.APP_FAULT
         }
         conversation.addFromClaude(line)
-        log(outcome, SystemClock.elapsedRealtime() - started)
+        if (outcome != null) log(outcome, SystemClock.elapsedRealtime() - started)
         return line
     }
 

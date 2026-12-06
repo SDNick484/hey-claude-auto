@@ -75,6 +75,15 @@ class StandingMessageTest {
     }
 
     @Test
+    fun `opening the app with settings saved posts the standing message`() {
+        AppSettings.store(app).save(io.github.sdnick484.heyclaude.EXAMPLE_SETTINGS)
+
+        Robolectric.buildActivity(SettingsActivity::class.java).setup()
+
+        assertEquals(listOf("What do you need?"), messages(claude()))
+    }
+
+    @Test
     fun `the standing message is quiet`() {
         StandingMessage.post(app)
 
