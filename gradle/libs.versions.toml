@@ -1,5 +1,5 @@
 [versions]
-agp = "9.5.2"
+agp = "9.5.3"
 androidx-core = "1.19.1"
 # 1.7.0 is the newest stable release. It is the first with the non-experimental
 # messaging model (ConversationItem, CarMessage) used by templated messaging.
