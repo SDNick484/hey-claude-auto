@@ -34,8 +34,17 @@ jobs:
           :spike:testTemplatedDebugUnitTest :spike:testNotifDebugUnitTest
           :spike:lintTemplatedDebug :spike:lintNotifDebug
           :spike:assembleDebug
+          :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
       # This is how the app reaches the phone: download the artifact and adb install it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hey-claude-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      # The M0 spike, kept until the M1 hardware checklist has passed.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: hey-claude-m0-debug-apks
@@ -48,6 +57,8 @@ jobs:
         with:
           name: reports
           path: |
+            app/build/reports/
+            app/build/test-results/
             spike/build/reports/
             spike/build/test-results/
           if-no-files-found: ignore

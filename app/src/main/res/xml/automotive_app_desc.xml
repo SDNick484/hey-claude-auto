@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Branch N: messaging notifications only. M0 showed the car does not run a sideloaded
+     Car App Library app, so there is no template here. -->
+<automotiveApp>
+    <uses name="notification" />
+</automotiveApp>
