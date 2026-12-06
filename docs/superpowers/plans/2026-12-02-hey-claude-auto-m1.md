@@ -350,38 +350,80 @@ Every step that needs the car (8 to 11, 16, 17, 20 and 21) counts only when run 
 
 Steps 13 to 15 were for Branch T and are struck through. Steps 12 and 19 are struck through because the preamble now covers them.
 
+`adb logcat -G 16M` does not survive a reboot (run 1 lost the app's log lines for the car turns that way): set it again after any reboot.
+
+**Run 1** (the only run so far): 2026-12-05 evening, steps 1 to 7, 18 and the phone half of 20; 2026-12-06 morning, the car steps, wireless except step 21. Driven by Nick on the Pixel 9 Pro XL (Android 17, Android Auto 18.1.664444) with the app `m1` from `main` at `ac2ff6e` (CI run 47613180761), in the same car as M0, parked. Evidence: what Nick saw and heard; `adb` reads of the package, the notification records, the event log and the settings file; and the relay's log on its host, read through the Proxmox MCP. Results under each step, marked "Run 1".
+
+| Step | Run 1 |
+|---|---|
+| 1, 2, 3, 4, 5, 6, 7 | Pass (6 by an accidental typo; see the step) |
+| 8 | Partial: tool use and read-when-tapped pass; the message sound does not play (AA-REPLY-ANNOUNCED-LATE) |
+| 9 | Pass |
+| 10 | Phone pass; the car path cannot happen offline (AA-DICTATION-NEEDS-NETWORK); step corrected |
+| 11 | Not run: the relay never asked for the passphrase |
+| 16, 17, 18, 21 | Pass |
+| 20 | Pass, after correcting the claim (AA-N-DISMISS-REMOVES) |
+
 ### 1. Install
 Uninstall the M0 apps (`adb uninstall io.github.sdnick484.heyclaude.spike.t`, then `.spike.n`), then `adb install` the APK from the `hey-claude-debug-apk` CI artifact. **Observe:** an app called **Claude** in the phone's launcher. Each CI run signs with a new debug key, so a later build needs `adb uninstall io.github.sdnick484.heyclaude` first, and the settings must be entered again. Confirms: CI-DEBUG-KEY.
+
+**Run 1:** pass. Nick saw Claude in the launcher; `pm list packages` showed only `io.github.sdnick484.heyclaude` (`m1`), the spike apps gone. CI-DEBUG-KEY not exercised (one install).
 
 ### 2. Enter the settings
 Open Claude on the phone. Enter the relay URL, the phone token's Client ID and Client Secret (from your password manager, on the phone). Tap **Save**. **Observe:** no problem lines; the secret field empties and its hint reads `Saved. Leave blank to keep it.`
 
+**Run 1:** pass, observed by Nick. Save posted the standing message on `claude_quiet` (notification records).
+
 ### 3. Settings survive a restart
 `adb shell am force-stop io.github.sdnick484.heyclaude`, then reopen. **Observe:** URL and Client ID shown, the secret hint still says saved. Then reboot the phone and check again. Confirms: ANDROID-KEYSTORE-SURVIVES.
+
+**Run 1:** pass. Force-stop sent over `adb` with Nick's go-ahead; Nick saw URL, Client ID and the saved hint after reopening, and again after a reboot. Reopening also re-posted the standing message, which the force-stop had removed.
 
 ### 4. Nothing stored in clear
 `adb shell run-as io.github.sdnick484.heyclaude cat shared_prefs/settings.xml`. **Observe:** three Base64 values; none contains your relay's hostname, the Client ID or the secret. Do not paste the output anywhere.
 
+**Run 1:** pass, read over `adb` without printing the values: keys `id`, `secret`, `url`, three Base64 values, none containing `https`, `://` or `.access`. The secret was checked by form only.
+
 ### 5. Send test message
 Tap **Send test message**. **Observe:** the word "ready" (or close to it) on screen within 60 seconds. On the relay host, the log's line for that turn shows client `android-auto`, caller `phone` and profile `personal`. Confirms: RELAY-PHONE-TOKEN-ADMITTED, RELAY-PHONE-DEFAULT-PROFILE.
+
+**Run 1:** pass. The first try answered `The relay didn't accept this phone's credentials...` (a typo in the secret; see step 6). After re-entering it, Nick saw "ready" in about 5 seconds; the relay log shows `client=android-auto caller=phone profile=personal outcome=ok` at 22:05:52 and 22:08:31 (1.2 and 1.6 seconds at the relay), each followed by the conversation's end. The relay's smoke test with the phone token passed too.
 
 ### 6. A wrong secret
 Save a deliberately wrong secret and tap **Send test message**. **Observe:** `The relay didn't accept this phone's credentials. Check the settings on the phone.` and no new turn line in the relay log. Then save the right secret again and repeat step 5. Confirms: ACCESS-REJECT-SHAPE.
 
+**Run 1:** pass, by accident rather than deliberately: a typo in the secret gave the expected line and no turn in the relay log; the right secret then passed step 5.
+
 ### 7. A turn from the phone's notification shade
 Reply to Claude's notification by typing `what is two plus two`. **Observe:** a new message from Claude within 60 seconds that answers it.
 
+**Run 1:** pass. Nick typed the question and got "4". The phone's log has one line for the turn, `turn ok 1754ms`, and nothing said or answered. Claude was on screen at the time, so this did not test a background start.
+
 ### 8. A turn from the car that uses a tool
-In the car, start a turn as in step 16 and ask something that needs one of your MCP servers. **Observe:** when the reply arrives, the message sound plays, however long it took; note roughly how long. Tapping the message reads it aloud. Nothing is announced while the turn is running. The relay log shows a tool in `tools`. Confirms: AA-REPLY-ANNOUNCED-LATE, ANDROID-FGS-FROM-REPLY, ANDROID-FGS-NOTIFICATION-QUIET.
+In the car, start a turn as in step 16 and ask something that needs one of your MCP servers. **Observe:** the reply appears in the car, however long it took; note roughly how long, and whether the message sound plays (run 1: it normally does not). Tapping **Play aloud** reads it. Nothing is announced while the turn is running. The relay log shows a tool in `tools`. Confirms: AA-REPLY-ANNOUNCED-LATE, ANDROID-FGS-FROM-REPLY, ANDROID-FGS-NOTIFICATION-QUIET.
+
+**Run 1:** partial.
+- Pass: "do I have any coffee recipes" used `cookbooks.search_recipes` (relay 09:56:02, 4.0 seconds), and the answer appeared within a few seconds.
+- Pass: **Play aloud** read each answer.
+- Pass: nothing appeared or announced itself while a turn ran.
+- Pass: the foreground service started from each car reply with Claude in the background, three times from 10:22 to 10:24 (`am_foreground_service_start`), so the no-service fallback was never used.
+- **No message sound**, whether or not Claude's screen was open, on every answer but one. One answer, at 10:06:25, did play it, through the same code path; it was seen once, not explained, and could not be repeated.
+- The phone asked for a sound correctly: `claude_loud` is high importance and the records carry no only-alert-once flag. The phone itself stays silent while Android Auto is connected (each answer has a mute reason in `notification_alert`), so the chime is Android Auto's decision. Android Auto wrote no log lines in the car, so its reason is unknown.
 
 ### 9. A follow-up keeps the conversation
 Reply by voice to step 8's answer with a follow-up that only makes sense in context. **Observe:** the answer uses the context, and the relay log shows the same conversation prefix for both turns.
 
+**Run 1:** pass. "Tell me more about the second one" was answered about the second recipe of the list (Nick), with `cookbooks.get_recipe` (relay 10:02:39). Every car turn that morning shared one conversation prefix.
+
 ### 10. No connection
-Parked away from any Wi-Fi network the phone joins, turn off mobile data (not airplane mode, which would drop wireless Android Auto) and start a turn from the car. **Observe:** the message sound, and on tapping, `I couldn't reach the relay. Check the phone's connection and try again.` Turn mobile data back on.
+Two parts. **Phone:** with no data and no Wi-Fi internet, reply from the phone's notification shade. **Observe:** `I couldn't reach the relay. Check the phone's connection and try again.` **Car:** with data on, save the relay URL as `https://relay.invalid` in Claude's settings (leave the secret blank to keep it), reply to Claude by voice, and tap the answer. **Observe:** the same line, a couple of seconds later than usual (one retry). Put the real URL back. (Corrected after run 1: with no data, Android Auto's own dictation fails first, so the app never gets a turn; see AA-DICTATION-NEEDS-NETWORK.)
+
+**Run 1:** phone part pass (Nick saw the line). The car was tried with mobile data off, as the step then said: Android Auto answered "Oops, something went wrong" before any text reached the app. The corrected car part has not run.
 
 ### 11. The passphrase stays hidden
-Only if your deployed relay has a gate (its `relay.toml` is not visible to this plan), and only near home. Ask for the gated action. **Observe:** `Say your passphrase.` is read aloud. Say a **wrong** phrase on purpose. **Observe:** `That didn't match, so I left it alone.`; on the phone, the conversation shows `(passphrase)` where you spoke; `adb logcat -d | grep -i '<one word you said>'` prints nothing. Also note whether Android Auto itself showed your words on the car screen before sending. Confirms: AA-SHOWS-DICTATION, RELAY-GATE-DEPLOYED.
+Only if your deployed relay has a gate (it does: Nick checked the relay's config in run 1), and only near home. Ask for the gated action. **Observe:** `Say your passphrase.` is read aloud. Say a **wrong** phrase on purpose. **Observe:** `That didn't match, so I left it alone.`; on the phone, the conversation shows `(passphrase)` where you spoke; `adb logcat -d | grep -i '<one word you said>'` prints nothing. Also note whether Android Auto itself showed your words on the car screen before sending. Confirms: AA-SHOWS-DICTATION, RELAY-GATE-DEPLOYED.
+
+**Run 1:** not run. Parked outside the house, "open the garage" never reached the gate: the relay log (10:22 to 10:24) shows Claude only running `home-assistant.ha_search` and saying it could not tell where Nick was. It never called `ha_call_service` with `cover.open_cover`, so no near-home check and no passphrase prompt happened. That is for the relay and Home Assistant to sort out first. The app's part (the `(passphrase)` placeholder, nothing logged) is covered by its tests and has not been seen on the phone.
 
 ### 12. ~~In the real car~~
 Not needed: steps 8 to 11 now run in the real car (see the preamble).
@@ -402,22 +444,32 @@ Not run: Branch T was not built. M0 step 10 answered it.
 Parked, plugged in. **Observe:** is **Claude** in the real car's launcher? Confirms: AA-T-REAL-CAR-SIDELOAD.
 
 ### 16. (N) The standing message
-After step 2, in the car, **observe** **Claude** in the launcher and `What do you need?` in the car's notifications. Tap it, reply by voice, then tap the answer when its sound plays and hear it. Confirms: AA-N-QUIET-REACHABLE.
+After step 2, in the car, **observe** **Claude** in the launcher and `What do you need?` in the car's notifications. Tap it, reply by voice, then tap **Play aloud** on the answer and hear it. Confirms: AA-N-QUIET-REACHABLE.
+
+**Run 1:** pass. Claude was in the launcher and its message was waiting as soon as the car connected; **Play aloud** read it, Nick replied "coffee", and the answer appeared (relay 09:54:18, 2.5 seconds).
 
 ### 17. (N) A second turn with nothing new arriving
 After hearing an answer, tap **Claude** in the car's launcher and reply, with no new message having arrived (the route M0 step 7 showed works). **Observe:** the turn goes through. Confirms: AA-N-REENTRY.
 
+**Run 1:** pass. After dismissing the message in the car (the X), tapping Claude in the launcher still opened the conversation and took replies.
+
 ### 18. (N) After a reboot
 Reboot the phone, unlock it, do not open Claude. **Observe:** `What do you need?` is back in the notifications. Confirms: ANDROID-BOOT-NOTIFICATION.
+
+**Run 1:** pass on the second try. Nick saw the message about 4 minutes after boot without opening Claude; the phone's log shows the process started for `BootReceiver` at 21:56:02 and the message posted at 21:56:04 on `claude_quiet` (boot at 21:52:18). The first try did not count: Claude was opened before the boot broadcast arrived, and the message seen then was the app's own re-post.
 
 ### 19. ~~(N) In the real car~~
 Not needed: step 16 now runs in the real car (see the preamble).
 
 ### 20. (N) Swiped away
-On the phone, swipe Claude's message away. **Observe:** within a few seconds it is back on the phone, quietly (no sound), and the car still shows Claude's conversation. Confirms: AA-N-DISMISS-REMOVES.
+On the phone, swipe Claude's message away. **Observe:** it is back on the phone at once, with no sound, and the car still shows Claude's conversation. Then dismiss it in the car with its X. **Observe:** it is gone from the car, stays on the phone, and tapping Claude in the car's launcher still reaches the conversation. Confirms: AA-N-DISMISS-REMOVES.
+
+**Run 1:** pass, after correcting the claim. A swipe on the phone brought the message straight back, silently, and the car kept the conversation. The X in the car hid it there only; Android Auto does not tell the app, so nothing is re-posted, and the launcher still reached the conversation (step 17).
 
 ### 21. (N) Over USB
 In the same car, connect by USB instead of wirelessly and repeat step 16. **Observe:** Claude is in the launcher and the turn goes through. Confirms: AA-USB-VS-WIRELESS.
+
+**Run 1:** pass. Over USB in the same car, Claude was in the launcher and worked as it does wirelessly.
 
 ---
 
@@ -428,31 +480,32 @@ Each has a name the checklist cites. Status is **unchecked** unless the entry sa
 **Android Auto**
 - **AA-T-EMPTY-START**: tapping a templated `ConversationItem` with no unread message opens dictation and delivers `onTextReply`. **Verified on the DHU only** (M0 run, steps 2 and 4); it never ran in the real car. Not relied on: Branch T was not built.
 - **AA-T-REAL-CAR-SIDELOAD**: a sideloaded Car App Library messaging app appears in a real car's launcher and opens its car screen. **Contradicted** (M0 run, step 10): over USB the car did not list Claude T; wirelessly it was listed, but tapping it opened Android Auto's own messaging screen and its car screen never started. The second DHU session showed Android Auto adding a messaging entry of its own for Claude T beside the car app, so the entry the car listed was most likely that one. Not relied on.
-- **AA-N-REENTRY**: a notification conversation that has been heard can be replied to again with no new message. **Verified** (M0 run, step 7, real car, wireless). M1 step 17 re-checks it on the real app.
-- **AA-N-QUIET-REACHABLE**: a message on a low-importance channel can still be found and replied to in the car. **Verified** (M0 run, step 8, real car, wireless). M1 step 16.
-- **AA-REPLY-ANNOUNCED-LATE**: corrected after the M0 run, which found that a new message is read aloud only when tapped. The claim is now: a `MessagingStyle` reply on a high-importance channel, posted 10 to 60 seconds after dictation, plays the message sound in the car and is read aloud when tapped. **Verified at a 3 second delay** (M0 run, Claude N); unchecked at 10 to 60 seconds (M1 step 8). Claude T's messages were silent, not explained; not relied on.
-- **AA-SHOWS-DICTATION**: whether Android Auto shows or keeps the dictated text (the passphrase) outside the app. The app cannot control this either way; the checklist only records it.
+- **AA-N-REENTRY**: a notification conversation that has been heard can be replied to again with no new message. **Verified** (M0 run, step 7, real car, wireless; M1 run 1, step 17, on the real app, also after the message was dismissed in the car).
+- **AA-N-QUIET-REACHABLE**: a message on a low-importance channel can still be found and replied to in the car. **Verified** (M0 run, step 8, real car, wireless; M1 run 1, step 16).
+- **AA-REPLY-ANNOUNCED-LATE**: corrected after the M0 run, which found that a new message is read aloud only when tapped. The claim was: a `MessagingStyle` reply on a high-importance channel plays the message sound in the car and is read aloud when tapped. **Contradicted** for the M1 app (run 1, step 8): answers arriving 2.5 to 4.6 seconds after dictation appear in the car and are read by **Play aloud**, but play no sound, with one unexplained exception at 10:06:25. The phone asks for the sound correctly; Android Auto does not chime, and logged nothing to say why. M0's Claude N did chime in the same car. No code changes here, because the cause is unknown; it is a follow-up of its own, best started on the DHU, which does log Android Auto's decisions. Until then a driver sees an answer arrive but does not hear it.
+- **AA-SHOWS-DICTATION**: whether Android Auto shows or keeps the dictated text (the passphrase) outside the app. The app cannot control this either way; the checklist only records it. Not reached in run 1 (step 11).
+- **AA-DICTATION-NEEDS-NETWORK**: Android Auto's dictation needs the phone's internet connection. **Verified** (M1 run 1, step 10): with mobile data off and no Wi-Fi internet, a voice reply ended in Android Auto's own "Oops, something went wrong" and no text reached the app. So offline, a car turn never ends in the app's line.
 - **AA-SUGGESTED-REPLIES**: Android Auto offers suggested replies, and a tapped one arrives through the same reply action as speech, as text. **Verified** (M0 run: emoji chips arrived as `HEARD via notification reply action`).
 - **AA-DHU-SHOWS-N**: the DHU shows a sideloaded notification-only app's messages. **Mixed** on DHU 2.0 with Android Auto 18.1: the first DHU session (steps 6 and 8, Unknown sources on) neither listed Claude N nor showed its messages; a second session, after the car session, listed it and showed its heads-up message (20:41:29). What changed is not explained. That is why the car steps count only in the real car.
-- **AA-USB-VS-WIRELESS**: an app that works in the car wirelessly also works over USB. Seen once, not explained: over USB the same car showed neither Claude T nor its messages; wirelessly it showed both. Claude N was listed over USB but not tried further. M1 step 21.
-- **AA-N-DISMISS-REMOVES**: swiping Claude's message away on the phone removes the conversation from the car, and the quiet re-post brings it back. M1 step 20.
+- **AA-USB-VS-WIRELESS**: an app that works in the car wirelessly also works over USB. **Verified for Branch N** (M1 run 1, step 21: over USB, Claude was listed and worked as wirelessly). The M0 USB difference, Claude T and its messages missing over USB, stays seen once, not explained; Branch N does not rely on it.
+- **AA-N-DISMISS-REMOVES**: corrected after M1 run 1, which found the opposite of the original claim (that a swipe on the phone removes the conversation from the car). The claim is now: a swipe on the phone fires the delete intent and the app re-posts at once, silently, so the car keeps the conversation; the X in the car hides the message in the car only, without telling the app, and the launcher still reaches the conversation. **Verified** (M1 run 1, steps 17 and 20).
 
 **Android platform**
-- **ANDROID-FGS-FROM-REPLY**: a `shortService` foreground service may be started from a notification reply broadcast while the app is in the background, under Android 14+ background-start rules.
+- **ANDROID-FGS-FROM-REPLY**: a `shortService` foreground service may be started from a notification reply broadcast while the app is in the background, under Android 14+ background-start rules. **Verified** (M1 run 1, step 8: started for each of three car replies, 10:22 to 10:24, on Android 17).
 - ~~**ANDROID-FGS-FROM-CAR** (T)~~: the same from a Car App Library `ConversationCallback`. Not relied on: Branch T was not built.
-- **ANDROID-FGS-NOTIFICATION-QUIET**: the foreground service's own low-importance notification is not announced in the car.
-- **ANDROID-KEYSTORE-SURVIVES**: the Keystore key and the sealed prefs survive a force stop and a reboot on the Pixel 9 Pro XL.
-- **ANDROID-BOOT-NOTIFICATION**: a notification posted from `BOOT_COMPLETED` before the app is opened reaches the car.
+- **ANDROID-FGS-NOTIFICATION-QUIET**: the foreground service's own low-importance notification is not announced in the car. **Verified** (M1 run 1, step 8: nothing appeared or announced itself while a turn ran).
+- **ANDROID-KEYSTORE-SURVIVES**: the Keystore key and the sealed prefs survive a force stop and a reboot on the Pixel 9 Pro XL. **Verified** (M1 run 1, step 3).
+- **ANDROID-BOOT-NOTIFICATION**: a notification posted from `BOOT_COMPLETED` before the app is opened comes back after a reboot. **Verified on the phone** (M1 run 1, step 18): about 4 minutes after boot on Android 17, which delivers the boot broadcast to apps one at a time. Seeing it in the car after a reboot was not checked separately; it is the same notification step 16 saw.
 - **CI-DEBUG-KEY**: each CI run signs with a fresh debug key, so installing over an earlier CI build fails and an uninstall loses the settings and the Keystore key. Inferred from how AGP creates a debug keystore on a fresh runner; not observed.
 
 **Car App Library** (T): not relied on, Branch T was not built.
 - **CAL-HOST-ALLOWLIST**: `androidx.car.app`'s `hosts_allowlist_sample` admits the Android Auto host on Nick's phone and the DHU.
 - **CAL-API-LEVEL-7**: the Android Auto host on the phone supports Car API level 7 (`ConversationItem`). Implied for the DHU if M0 step 1 passed.
 
-**Relay** (its deployed `relay.toml` is not visible to this plan; only `relay.example.toml` was read)
-- **RELAY-PHONE-TOKEN-ADMITTED**: a phone service token exists, is in the relay's Access policy, and is the `token` of a `[[caller]]` (or listed in `[access] service_tokens`). The Workbench log records the Home Assistant token being smoke-tested, not the phone's.
-- **RELAY-PHONE-DEFAULT-PROFILE**: the deployed phone caller's first profile is `personal`, as in `relay.example.toml`. The app relies on the default because it never sends `profile`.
-- **RELAY-GATE-DEPLOYED**: whether the deployed config has a passphrase gate at all. Step 11 only runs if it does.
-- **ACCESS-REJECT-SHAPE**: Access answers a wrong service-token secret with a `302` or a non-JSON `401`/`403`, never with the relay's JSON. The README states the `302` for missing credentials only.
+**Relay** (the deployed `relay.toml` was not read; its log was, in M1 run 1)
+- **RELAY-PHONE-TOKEN-ADMITTED**: a phone service token exists, is in the relay's Access policy, and is the `token` of a `[[caller]]` (or listed in `[access] service_tokens`). **Verified** (M1 run 1, step 5: the relay's smoke test and the app's test message both passed with the phone token).
+- **RELAY-PHONE-DEFAULT-PROFILE**: the deployed phone caller's first profile is `personal`, as in `relay.example.toml`. The app relies on the default because it never sends `profile`. **Verified** (M1 run 1, step 5: the relay logged `caller=phone profile=personal` for the app's turns).
+- **RELAY-GATE-DEPLOYED**: whether the deployed config has a passphrase gate at all. **Yes** (Nick checked the config in M1 run 1). Asking to open the garage did not reach it, though (step 11).
+- **ACCESS-REJECT-SHAPE**: Access answers a wrong service-token secret with a `302` or a non-JSON `401`/`403`, never with the relay's JSON. The README states the `302` for missing credentials only. **Verified in effect** (M1 run 1, step 6: a wrong secret was read as ACCESS_REJECTED and nothing reached the relay). The exact status was not captured.
 - **CF-OUTAGE-SHAPE**: when the relay or the tunnel is down, Cloudflare answers with a non-JSON `5xx` (502 or 530), which the app reads as "couldn't reach".
 - **RELAY-REPLAY-INFLIGHT**: what a repeated `turn_id` does while the first is still running is not in the README. The final review read the relay's source: the repeat waits for the first and gets its answer. The app retries once on `CONNECT`, which includes a connection that broke before the answer, and relies on this. Unchecked on the deployed relay.
