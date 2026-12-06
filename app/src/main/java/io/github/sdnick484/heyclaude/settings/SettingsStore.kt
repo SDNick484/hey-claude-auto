@@ -3,6 +3,7 @@ package io.github.sdnick484.heyclaude.settings
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Base64
+import androidx.annotation.VisibleForTesting
 import java.security.GeneralSecurityException
 
 /**
@@ -57,9 +58,15 @@ class SettingsStore(private val prefs: SharedPreferences, private val box: Secre
 
 /** The app's one settings store: prefs file "settings", sealed with the Keystore. */
 object AppSettings {
+    val KEYSTORE: () -> SecretBox = { KeystoreSecretBox() }
+
+    /** Tests replace this: Robolectric has no Android Keystore. */
+    @set:VisibleForTesting
+    var boxFactory: () -> SecretBox = KEYSTORE
+
     fun store(context: Context): SettingsStore =
         SettingsStore(
             context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE),
-            KeystoreSecretBox(),
+            boxFactory(),
         )
 }

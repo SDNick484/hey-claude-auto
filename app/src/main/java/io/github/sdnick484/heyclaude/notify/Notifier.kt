@@ -28,6 +28,7 @@ import io.github.sdnick484.heyclaude.turn.Turns
 object Notifier {
     const val ACTION_REPLY = "io.github.sdnick484.heyclaude.REPLY"
     const val ACTION_MARK_READ = "io.github.sdnick484.heyclaude.MARK_READ"
+    const val ACTION_DISMISSED = "io.github.sdnick484.heyclaude.DISMISSED"
     const val KEY_REPLY_TEXT = "reply_text"
 
     /** Replies. In the car a reply is read only when tapped, so its sound is the only sign it has arrived. */
@@ -42,6 +43,7 @@ object Notifier {
     private const val REQUEST_REPLY = 1
     private const val REQUEST_MARK_READ = 2
     private const val REQUEST_OPEN = 3
+    private const val REQUEST_DISMISSED = 4
 
     private var lastChannel = CHANNEL_LOUD
 
@@ -71,6 +73,8 @@ object Notifier {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setOnlyAlertOnce(!alert)
             .setContentIntent(openApp(context))
+            // Swiped away on the phone, it would be gone from the car too. StandingMessage brings it back.
+            .setDeleteIntent(dismissed(context))
             .addAction(replyAction(context))
             // The docs allow either action to be invisible. Mark-as-read is, as in their sample.
             .addInvisibleAction(markAsReadAction(context))
@@ -80,8 +84,7 @@ object Notifier {
 
     /** Updates the notification only if it is currently showing, without announcing it. */
     fun refreshIfShowing(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        if (manager.activeNotifications.any { it.id == NOTIFICATION_ID }) {
+        if (isShowing(context)) {
             post(context, alert = false, quiet = lastChannel == CHANNEL_QUIET)
         }
     }
@@ -149,6 +152,19 @@ object Notifier {
             .setShowsUserInterface(false)
             .build()
     }
+
+    /** Whether Claude's notification is showing now. */
+    fun isShowing(context: Context): Boolean =
+        context.getSystemService(NotificationManager::class.java)
+            .activeNotifications.any { it.id == NOTIFICATION_ID }
+
+    private fun dismissed(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            REQUEST_DISMISSED,
+            Intent(context, ReplyReceiver::class.java).setAction(ACTION_DISMISSED),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     private fun openApp(context: Context): PendingIntent =
         PendingIntent.getActivity(

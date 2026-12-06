@@ -1,6 +1,8 @@
 package io.github.sdnick484.heyclaude.settings
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
@@ -13,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import io.github.sdnick484.heyclaude.R
+import io.github.sdnick484.heyclaude.notify.StandingMessage
 import io.github.sdnick484.heyclaude.relay.RelayClient
 import io.github.sdnick484.heyclaude.relay.TurnOutcome
 import io.github.sdnick484.heyclaude.relay.TurnRequest
@@ -43,6 +46,15 @@ class SettingsActivity : Activity() {
             clientId.setText(it.clientId)
         }
         showSecretHint()
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // Saved before notifications were allowed: post Claude's message now.
+        if (store.load() != null) StandingMessage.post(this)
     }
 
     override fun onDestroy() {
@@ -57,6 +69,7 @@ class SettingsActivity : Activity() {
         problems.text = found.joinToString("\n") { describe(it) }
         if (settings == null) return
         store.save(settings)
+        StandingMessage.post(this)
         secret.text.clear()
         showSecretHint()
         result.text = getString(R.string.saved)

@@ -15,6 +15,11 @@
         android:label="@string/app_name"
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
 
+        <!-- Tells Android Auto this app posts messages it can read and reply to. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <!-- The phone side: the relay settings and a test button. -->
         <activity
             android:name=".settings.SettingsActivity"

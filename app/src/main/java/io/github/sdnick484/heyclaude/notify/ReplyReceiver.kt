@@ -21,6 +21,7 @@ class ReplyReceiver : BroadcastReceiver() {
                 if (text != null) TurnService.start(context, text)
             }
             Notifier.ACTION_MARK_READ -> Turns.conversation(context).markAllRead()
+            Notifier.ACTION_DISMISSED -> StandingMessage.post(context)
         }
     }
 }
