@@ -5,7 +5,7 @@ conversation: tap it, dictate, and tap the answer when it arrives to hear it.
 
 The app is deliberately thin. It turns what the driver says into one HTTP
 request to a separate relay service, and turns the reply into a message that
-Android Auto announces with the message sound and reads out when tapped. It is sideloaded on one phone and is not published
+Android Auto shows in the car and reads out when tapped. It is sideloaded on one phone and is not published
 to the Play Store.
 
 ## Status
@@ -16,9 +16,11 @@ with nothing new waiting. The results are in
 [docs/m0-desktop-head-unit.md](docs/m0-desktop-head-unit.md). Milestone 1 is
 planned in
 [docs/superpowers/plans/2026-12-02-hey-claude-auto-m1.md](docs/superpowers/plans/2026-12-02-hey-claude-auto-m1.md).
-Milestone 1, the real app, is in progress: the relay client, the settings
-screen and the turn loop are built; the hardware checklist in the plan has not
-been run yet.
+Milestone 1, the real app, is built and has had one hardware run (results
+under each step of the plan's checklist): it works in the car, from the
+launcher and from replies, over Wi-Fi and USB. Answers arrive in the car
+without the message sound, which is still being looked into, and the garage
+passphrase step has not run yet.
 
 ## Building
 
