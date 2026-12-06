@@ -19,6 +19,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import io.github.sdnick484.heyclaude.R
+import io.github.sdnick484.heyclaude.notify.Notifier
 import io.github.sdnick484.heyclaude.turn.TurnService
 import io.github.sdnick484.heyclaude.turn.Turns
 
@@ -80,7 +81,14 @@ class ClaudeScreen(carContext: CarContext) : Screen(carContext) {
         val newConversation = Action.Builder()
             .setTitle(carContext.getString(R.string.new_conversation))
             // Queued on the turn thread, so it waits for any turn in flight before ending the conversation.
-            .setOnClickListener { Turns.executor.execute { Turns.runner(carContext).newConversation() } }
+            .setOnClickListener {
+                val app = carContext.applicationContext
+                Turns.executor.execute {
+                    Turns.runner(app).newConversation()
+                    // The notification still shows the old exchange; show the fresh start there too.
+                    Notifier.refreshIfShowing(app)
+                }
+            }
             .build()
 
         return ListTemplate.Builder()

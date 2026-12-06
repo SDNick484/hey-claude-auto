@@ -153,10 +153,10 @@ On the laptop, in the repo at the PR's commit:
 ```
 $ stty -echo; read -r HEY_CLAUDE_UPLOAD_PASSWORD; stty echo
 $ export HEY_CLAUDE_UPLOAD_PASSWORD
-$ ./gradlew :app:bundleRelease
+$ ./gradlew --no-daemon --no-configuration-cache :app:bundleRelease
 ```
 
-Type each line on its own; the `read` takes the password unseen. Close the shell afterwards. In Play Console, open the internal testing track, create a release, upload `app/build/outputs/bundle/release/app-release.aab`, accept **Play App Signing**, add yourself as a tester, and roll the release out. **Observe:** Play accepts the bundle. Note anything it asks about Android Auto, and how long until the release is available. A second upload needs a new commit, because Play refuses a repeated version code. Confirms: PLAY-ACCEPTS-CAR-APP, PLAY-INTERNAL-NO-AA-REVIEW.
+Type each line on its own; the `read` takes the password unseen. Close the shell afterwards. The two flags keep the password from outliving the shell: Gradle's background daemon would otherwise hold it in memory for up to three hours, and the configuration cache would store it (encrypted) under `.gradle/`. In Play Console, open the internal testing track, create a release, upload `app/build/outputs/bundle/release/app-release.aab`, accept **Play App Signing**, add yourself as a tester, and roll the release out. **Observe:** Play accepts the bundle. Note anything it asks about Android Auto, and how long until the release is available. A second upload needs a new commit, because Play refuses a repeated version code. Confirms: PLAY-ACCEPTS-CAR-APP, PLAY-INTERNAL-NO-AA-REVIEW.
 
 ### 2. Install from Play
 `adb uninstall io.github.sdnick484.heyclaude`. This removes the sideloaded app and its settings. Open the internal testing opt-in link on the phone, accept, and install **Hey Claude** from Play. Enter the settings again. **Observe:** **Hey Claude** is in the phone's launcher, and **Send test message** answers.

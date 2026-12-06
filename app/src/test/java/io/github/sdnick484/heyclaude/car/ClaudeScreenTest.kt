@@ -7,7 +7,9 @@ import android.os.Looper
 import androidx.car.app.OnDoneCallback
 import androidx.car.app.messaging.model.ConversationItem
 import androidx.car.app.model.ListTemplate
+import androidx.car.app.testing.ScreenController
 import androidx.car.app.testing.TestCarContext
+import androidx.lifecycle.Lifecycle
 import io.github.sdnick484.heyclaude.FakeRelay
 import io.github.sdnick484.heyclaude.notify.Notifier
 import io.github.sdnick484.heyclaude.relay.TurnOutcome
@@ -115,6 +117,37 @@ class ClaudeScreenTest {
 
         assertEquals(listOf("c1"), relay.ended)
         assertEquals(listOf("What do you need?"), texts())
+    }
+
+    @Test
+    fun `new conversation refreshes the notification to the seed`() {
+        relay.answer(TurnOutcome.Reply("c1", "Four.", false))
+        say("two plus two")
+
+        tapNewConversation()
+        Turns.executor.submit {}.get()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val posted = manager.activeNotifications.single { it.id == Notifier.NOTIFICATION_ID }.notification
+        val style = androidx.core.app.NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(posted)!!
+        assertEquals(listOf("What do you need?"), style.messages.map { it.text.toString() })
+    }
+
+    @Test
+    fun `the screen redraws when the conversation changes and stops when destroyed`() {
+        val controller = ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
+        val before = controller.templatesReturned.size
+
+        relay.answer(TurnOutcome.Reply("c1", "Four.", false))
+        say("two plus two")
+        shadowOf(Looper.getMainLooper()).idle()
+        val afterTurn = controller.templatesReturned.size
+        assertTrue("the answer redraws the screen", afterTurn > before)
+
+        controller.moveToState(Lifecycle.State.DESTROYED)
+        Turns.conversation(app).addFromClaude("Later.")
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("a destroyed screen no longer listens", afterTurn, controller.templatesReturned.size)
     }
 
     @Test
