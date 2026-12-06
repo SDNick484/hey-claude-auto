@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Claude</string>
+
+    <string name="relay_url_hint">Relay URL</string>
+    <string name="client_id_hint">Client ID</string>
+    <string name="secret_hint">Client Secret</string>
+    <string name="secret_saved_hint">Saved. Leave blank to keep it.</string>
+
+    <string name="save">Save</string>
+    <string name="send_test_message">Send test message</string>
+    <string name="forget_settings">Forget settings</string>
+
+    <string name="problem_url_not_https">The relay URL must start with https://</string>
+    <string name="problem_url_query">The relay URL can\'t have ? or # in it</string>
+    <string name="problem_client_id">The Client ID ends in .access</string>
+    <string name="problem_secret_empty">Enter the Client Secret</string>
+
+    <string name="saved">Saved.</string>
+    <string name="save_first">Save the settings first.</string>
+    <string name="sending">Sending. This can take up to a minute.</string>
 </resources>
