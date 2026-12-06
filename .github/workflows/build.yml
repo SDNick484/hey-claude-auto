@@ -34,6 +34,7 @@ jobs:
           :spike:testTemplatedDebugUnitTest :spike:testNotifDebugUnitTest
           :spike:lintTemplatedDebug :spike:lintNotifDebug
           :spike:assembleDebug
+          :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
       # This is how the app reaches the phone: download the artifact and adb install it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
