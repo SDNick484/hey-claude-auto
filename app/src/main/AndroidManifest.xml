@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Every turn is one HTTPS request to the relay. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -21,6 +22,23 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
+
+        <!-- ConversationItem needs Car App API level 7. -->
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="7" />
+
+        <!-- Bound by Android Auto. It must be exported for the host to reach it, and Android Auto
+             holds no permission to require; the host check in the service decides who may. -->
+        <service
+            android:name=".car.ClaudeCarAppService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.MESSAGING" />
+            </intent-filter>
+        </service>
 
         <!-- The phone side: the relay settings and a test button. -->
         <activity

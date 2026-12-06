@@ -56,10 +56,12 @@ android {
 
 dependencies {
     implementation(libs.androidx.core)
+    implementation(libs.androidx.car.app)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.mockwebserver3)
+    testImplementation(libs.androidx.car.app.testing)
 }
 
 // Fail a release build early, with a sentence, rather than in the middle of signing.

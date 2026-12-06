@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Branch N: messaging notifications only. M0 showed the car does not run a sideloaded
-     Car App Library app, so there is no template here. -->
+<!-- A templated messaging app declares both: the car screen, and the notifications that carry
+     Claude's answers. M0 showed the car only runs the template for an app installed from Play. -->
 <automotiveApp>
     <uses name="notification" />
+    <uses name="template" />
 </automotiveApp>

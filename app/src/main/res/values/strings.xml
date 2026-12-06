@@ -24,4 +24,5 @@
 
     <string name="channel_running">Turn in progress</string>
     <string name="working_on_it">Working on it</string>
+    <string name="new_conversation">New conversation</string>
 </resources>
