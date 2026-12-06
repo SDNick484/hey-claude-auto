@@ -87,7 +87,9 @@ $ adb shell pm grant io.github.sdnick484.heyclaude.spike.n android.permission.PO
 ```
 
 `adb devices` must list the phone as `device`. If it says `unauthorized`,
-accept the prompt on the phone. The two `pm grant` lines save you tapping
+accept the prompt on the phone. If `gh run download` stops with `file exists`,
+the folder already holds an earlier download: remove it with
+`rm -rf ~/m0-apks` or give `--dir` a new folder. The two `pm grant` lines save you tapping
 "Allow" on the notification prompt in each app.
 
 ## 4. Start the head unit
@@ -106,6 +108,11 @@ close it, stop and start the head unit server on the phone, and run it again.
 If it will not connect at all, the docs recommend accessory mode for DHU 2.x:
 `./desktop-head-unit --usb`.
 
+If the DHU prints `connected.` and then `Failed to read from transport -
+disconnect. Exiting...`, the head unit server is not running on the phone
+(`adb logcat -d | grep 5277` shows `Connection refused`). Start it as above and
+run the DHU again. The ALSA errors it prints first are harmless.
+
 **Speaking to it.** Click the DHU window and press `M`, or type `mic begin` in
 the terminal the DHU is running in. That is the steering-wheel voice button,
 and it listens on the computer's microphone. With no working microphone,
@@ -123,8 +130,12 @@ Each app's phone screen has an event log that records exactly what Android
 Auto asked it to do. The same lines go to logcat:
 
 ```
+$ adb logcat -G 16M
 $ adb logcat -d -s HeyClaudeSpike
 ```
+
+The first line enlarges the phone's log buffer until it reboots. The default
+256 KB wraps within minutes and loses the start of a session.
 
 **Claude T, the clean way**
 
@@ -174,3 +185,49 @@ why step 10 matters.
 $ adb uninstall io.github.sdnick484.heyclaude.spike.t
 $ adb uninstall io.github.sdnick484.heyclaude.spike.n
 ```
+
+## Results, 2026-12-05
+
+Run by Nick. Phone: Pixel 9 Pro XL, Android 17, Android Auto 18.1.664444.
+DHU 2.0 (build 2022-03-30) over USB with `adb forward`. Real car: parked,
+first over USB, then wirelessly (the usual way). Both APKs from CI run
+45306011778. Evidence: each app's on-phone event log, `adb logcat`, and
+`dumpsys notification`.
+
+| Step | Where | Result |
+|---|---|---|
+| 1 | DHU | Pass. Claude T in the launcher with one conversation, "Claude". |
+| 2 | DHU | Pass. Read aloud and offered a reply; `HEARD via car screen (ConversationCallback.onTextReply)`. |
+| 3 | DHU | Partial. The echo arrived but was read aloud only after a tap. |
+| 4 | DHU | Pass. A second turn from the car screen with nothing new waiting. |
+| 5 | DHU | As expected: Claude N has no launcher entry on the DHU. |
+| 6 | DHU | Fail. Claude N's message was never shown, with Unknown sources on. |
+| 7 | DHU | Not run (needs step 6). |
+| 8 | DHU | Fail. The quiet message was posted on the phone (`dumpsys notification`) and not shown. |
+| 9 | Phone | Not run. |
+| 10 | Car, USB | Claude N in the launcher. Claude T missing, though ticked in Customize launcher, and its messages did not reach the car. |
+| 10 | Car, wireless | Both in the launcher, both behaving as ordinary messaging apps: tapping either opens Android Auto's own messaging screen. Claude T's car screen never started (no `CAR SCREEN created`); its turns came `via notification reply action`. |
+| 6 | Car, wireless | Pass for Claude N: read when tapped, reply by voice, echo came back. |
+| 7 | Car, wireless | Pass for Claude N: echo read at 19:49:33, next reply at 19:49:52, nothing posted in between. |
+| 8 | Car, wireless | Pass for Claude N: the quiet message was found, read and replied to. |
+| 1, 5, 6 | DHU, second session (20:39) | The launcher listed Claude N and two Claude T entries. Android Auto's log names them: `spike.t/.car.SpikeCarAppService` (the Car App Library app, which opened the car screen: `CAR SCREEN created` at 20:41:04), and `spike.t/.MainActivity` and `spike.n/.MainActivity` (Android Auto's own messaging entries for each app's notifications). Tapping Claude N started Android Auto's messaging screen (`GH.MessagingCarAppSrvc: Messaging app start: Claude N`). Claude N's heads-up message was shown (`GH.NotifMsgAppConn: Processing notification from package` at 20:41:29). |
+
+Android Auto lists a messaging-notification app in its launcher as an entry of
+its own, which opens Android Auto's messaging screen. So the Claude T the car
+listed wirelessly was most likely that entry, not the Car App Library app.
+
+In the car, a new message from either app is not read aloud until it is
+tapped. Claude N's new messages play the message sound; Claude T's do not.
+Android Auto offers suggested replies, and a tapped one (an emoji, here)
+arrives through the same reply action as speech.
+
+**Decision:** Milestone 1 builds Branch N, notifications only. See
+`docs/superpowers/plans/2026-12-02-hey-claude-auto-m1.md`.
+
+Seen once and not explained:
+
+- In the first DHU session, the DHU neither listed Claude N nor showed its
+  messages. In the second, after the car session, it did both.
+- Over USB, the car did not show Claude T or its messages; wirelessly it did.
+- Claude T's messages were silent in the car although they are posted on the
+  same high-importance channel as Claude N's.
