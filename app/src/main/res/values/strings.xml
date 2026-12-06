@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Claude</string>
+    <string name="app_name">Hey Claude</string>
 
     <string name="relay_url_hint">Relay URL</string>
     <string name="client_id_hint">Client ID</string>
