@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- A turn runs in a short foreground service while the relay answers. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- A reboot clears notifications; Claude's message is posted again after it. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="false"
@@ -35,6 +37,14 @@
         <receiver
             android:name=".notify.ReplyReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".notify.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".turn.TurnService"
