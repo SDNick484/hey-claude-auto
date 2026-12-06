@@ -10,10 +10,13 @@ to the Play Store.
 
 ## Status
 
-Milestone 0: a throwaway spike in `spike/` that answers one question, whether
-a turn can be started from the car screen when no message is waiting. See
-[docs/m0-desktop-head-unit.md](docs/m0-desktop-head-unit.md) for how to try it
-on the Desktop Head Unit. The real app has not been started.
+Milestone 0, a throwaway spike in `spike/`, has answered its question: in a
+real car, a messaging-notification app (no Car App Library) can start a turn
+with nothing new waiting. The results are in
+[docs/m0-desktop-head-unit.md](docs/m0-desktop-head-unit.md). Milestone 1 is
+planned in
+[docs/superpowers/plans/2026-12-02-hey-claude-auto-m1.md](docs/superpowers/plans/2026-12-02-hey-claude-auto-m1.md).
+The real app has not been started.
 
 ## Building
 

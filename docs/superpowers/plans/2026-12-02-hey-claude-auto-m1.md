@@ -2,17 +2,17 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the M0 echo with real turns: what the driver dictates goes to the relay's `POST /v1/turn` and the reply comes back as a message Android Auto reads aloud, with every failure ending in a spoken line.
+**Goal:** Replace the M0 echo with real turns: what the driver dictates goes to the relay's `POST /v1/turn` and the reply comes back as a message that Android Auto announces with the message sound and reads aloud when tapped, with every failure ending in a spoken line.
 
-**Architecture:** One new `:app` module. A shared core (relay client, encrypted settings, turn runner, notifications, failure speech) that knows nothing about how a turn is started. On top of it, exactly one of two entry surfaces from M0: **Branch T** (a Car App Library messaging screen, as in Claude T) or **Branch N** (messaging notifications only, as in Claude N). Which one is decided by the M0 result, which has not been recorded yet (see "The open gate").
+**Architecture:** One new `:app` module. A shared core (relay client, encrypted settings, turn runner, notifications, failure speech) that knows nothing about how a turn is started. On top of it, **Branch N**: messaging notifications only, as in M0's Claude N. The M0 gate chose it on 2026-12-05 (see "The gate: closed, Branch N"). Branch T, a Car App Library screen as in Claude T, was not chosen; its tasks and steps stay below, struck through, so the names and numbers that point at them still resolve.
 
-**Tech Stack:** Kotlin through AGP 9.5 (built-in Kotlin), `androidx.core`, `HttpURLConnection` and `org.json` from the platform (no HTTP or JSON library), Android Keystore, JUnit 4 and Robolectric, OkHttp's `mockwebserver3` (tests only). Branch T adds `androidx.car.app` 1.7.0.
+**Tech Stack:** Kotlin through AGP 9.5 (built-in Kotlin), `androidx.core`, `HttpURLConnection` and `org.json` from the platform (no HTTP or JSON library), Android Keystore, JUnit 4 and Robolectric, OkHttp's `mockwebserver3` (tests only). No Car App Library.
 
 **Spec:**
 - `SDNick484/hey-claude-relay` `docs/superpowers/specs/2026-11-23-hey-claude-car-design.md`, section "Phone app (`hey-claude-auto`)", and its Amendments.
 - `SDNick484/hey-claude-relay` `README.md`, sections "API" and "Errors": the contract. This plan does not change it.
 - `SDNick484/hey-claude-relay` `relay.example.toml`: the `phone` caller and the `personal` profile.
-- `docs/m0-desktop-head-unit.md` in this repo: the M0 test and its numbered steps.
+- `docs/m0-desktop-head-unit.md` in this repo: the M0 test, its numbered steps, and its results (2026-12-05).
 
 ## Global Constraints
 
@@ -38,13 +38,24 @@
 4. **The process dies between "Say your passphrase." and the passphrase.** Expect the next turn still to be sent as `secret`, within a 120 second window, and not after it. Test: Task 3 `expect secret survives a new conversation store`, `expect secret lapses after its window`.
 5. **The driver speaks again while a turn is in flight.** Expect turns to run one after the other, in order, each with its own `turn_id`. Test: Task 3 `turns run one at a time in the order heard`.
 
+Added after M0 (2026-12-05):
+
+6. **A suggested reply instead of speech.** Android Auto offers reply chips; a tapped one arrives through the same reply action as a stock phrase or a lone emoji (M0 saw "😞" and "😟"). Expect it sent as is and answered. Test: Task 3 `a suggested reply emoji is sent as is`.
+7. **Claude's message is swiped away on the phone.** In Branch N that message is the only way into the conversation from the car. Expect it to come back quietly. Test: Task N1 `swiping the message away posts it again quietly`.
+
 ---
 
-## The open gate: T or N
+## The gate: closed, Branch N
 
-**Nick has not recorded the M0 Desktop Head Unit result.** This plan does not choose. Tasks 1 to 6 are the same either way and may be built before the gate closes. Task T1 and T2, or Task N1 and N2, wait for it.
+**Closed on 2026-12-05: Branch N.** Nick ran M0 on the DHU and in the real car; the step-by-step results are under "Results, 2026-12-05" in `docs/m0-desktop-head-unit.md`. In short:
 
-What decides it, using the step numbers in `docs/m0-desktop-head-unit.md`:
+- Claude T's car screen worked on the DHU (steps 1, 2 and 4; step 3 only after a tap) but never ran in the real car. Over USB the car did not list it; wirelessly it was listed, yet tapping it opened Android Auto's own messaging screen and its turns arrived as notification replies, exactly like Claude N. What T adds over N did not run in the car.
+- Claude N passed steps 6, 7 and 8 in the real car, wirelessly. Its messages never appeared on the DHU.
+- In the car, a new message from either app is read aloud only when tapped. Claude N's play the message sound.
+
+Step 7 passed, so Branch N needs no "What do you need?" after every reply: once a conversation exists, tapping Claude in the car's launcher reaches it.
+
+The rule the gate was decided by, as written before the run (step numbers from `docs/m0-desktop-head-unit.md`):
 
 | Observation | Then |
 |---|---|
@@ -53,7 +64,7 @@ What decides it, using the step numbers in `docs/m0-desktop-head-unit.md`:
 | Claude N fails step 6 (a reply to its message does not come back), whatever T did | **Stop.** Neither branch works; the design needs revisiting before M1. |
 | T passes 1 to 4 on the DHU but step 10 has not been run | **Gate stays open.** The Android docs say Unknown sources does not cover sideloaded Car App Library apps, so the DHU result alone cannot pick T. |
 
-Branch N also needs to know *which* of steps 7 and 8 passed. Task N1 records that.
+Both steps 7 and 8 passed.
 
 ---
 
@@ -79,7 +90,7 @@ All paths under `app/src/main/java/io/github/sdnick484/heyclaude/` unless stated
 | `notify/Notifier.kt`, `notify/ReplyReceiver.kt` | MessagingStyle notifications and their actions | 3 |
 | `speech/Spoken.kt` | Every line the app itself speaks | 4 |
 | `.github/workflows/build.yml` | CI | 1, 6 |
-| `car/ClaudeCarAppService.kt`, `car/ClaudeScreen.kt` | Branch T only | T1, T2 |
+| ~~`car/ClaudeCarAppService.kt`, `car/ClaudeScreen.kt`~~ | ~~Branch T only~~ | not built |
 | `notify/StandingMessage.kt`, `notify/BootReceiver.kt` | Branch N only | N1, N2 |
 
 Tests mirror these under `app/src/test/java/io/github/sdnick484/heyclaude/`.
@@ -196,7 +207,8 @@ Expected: `BUILD SUCCESSFUL`, 13 tests.
   - `ConversationStoreTest.expect secret lapses after its window`: same, at clock `120_001`: `expectsSecret() == false`.
   - `TurnRunnerTest.turns run one at a time in the order heard`: drive `TurnService`'s executor through Robolectric (`TurnService.start` twice, `"one"` then `"two"`, fake relay answering each); requests arrive in the order `one`, `two`, with two different `turnId`s; the second request carries the first reply's `conversation_id`.
   - `TurnRunnerTest.new conversation ends the old one on the relay`: after a reply with `"c1"`, `newConversation()` calls `endConversation("c1")`; `conversationId()` is `null`; `snapshot()` is the seed alone.
-  - `NotifierTest`: carry over the spike's three tests with the reply path now going through `TurnService` and a fake relay returning `Reply("c1", "Four.", false)`: after `idleFor(Duration.ofSeconds(1))` the posted style's messages are `["Four."]` and it alerts (`FLAG_ONLY_ALERT_ONCE` clear).
+  - `TurnRunnerTest.a suggested reply emoji is sent as is`: `run("😟")` sends one request with `text == "😟"` and returns the relay's reply.
+  - `NotifierTest`: carry over the spike's three tests with the reply path now going through `TurnService` and a fake relay returning `Reply("c1", "Four.", false)`: after `idleFor(Duration.ofSeconds(1))` the posted style's messages are `["Four."]`, it alerts (`FLAG_ONLY_ALERT_ONCE` clear), and it is on channel `claude_loud`. In the car a reply is read only when tapped, so the message sound is the only sign that an answer has arrived.
 
 - [ ] **Step 2: Run them and see them fail**: `./gradlew :app:testDebugUnitTest --tests '*TurnRunner*' --tests '*ConversationStore*' --tests '*NotifierTest*'`. Expected: compilation failure.
 
@@ -276,11 +288,11 @@ The spike stays in the build until the M1 hardware checklist has passed; removin
 
 ---
 
-## Branch T: templated (Claude T)
+## ~~Branch T: templated (Claude T)~~
 
-Only if the gate picks T.
+**Not built.** The gate chose Branch N. Kept for the record and so the names below still resolve.
 
-### Task T1: The car app service
+### ~~Task T1: The car app service~~
 
 **Files:** Create `car/ClaudeCarAppService.kt`, `app/src/main/res/xml/automotive_app_desc.xml` (`notification` and `template`). Modify the manifest (service exported, `androidx.car.app.CarAppService` action, `androidx.car.app.category.MESSAGING`, `androidx.car.app.minCarApiLevel` = `7`), `app/build.gradle.kts` (`androidx.car.app` 1.7.0 and `app-testing`).
 
@@ -288,7 +300,7 @@ Only if the gate picks T.
 - Test `ClaudeCarAppServiceTest.the host validator is not allow all`: the validator is not `ALLOW_ALL_HOSTS_VALIDATOR` and `allowedHosts` is not empty.
 - Commit: `"Add the car app service with a real host allow-list"`
 
-### Task T2: The conversation screen
+### ~~Task T2: The conversation screen~~
 
 **Files:** Create `car/ClaudeScreen.kt`; test `car/ClaudeScreenTest.kt`.
 
@@ -299,16 +311,24 @@ Only if the gate picks T.
 
 ## Branch N: notifications only (Claude N)
 
-Only if the gate picks N. Record, in this plan, which of M0 steps 7 and 8 passed before starting.
+Chosen at the gate on 2026-12-05. M0 steps 7 and 8 both passed in the real car, so a conversation that has been heard can be replied to again, and a quiet message can be found and replied to.
 
 ### Task N1: A message that is always there to reply to
 
-**Files:** Create `notify/StandingMessage.kt`; modify `SettingsActivity.kt` (post on Save); test `notify/StandingMessageTest.kt`; `app/src/main/res/xml/automotive_app_desc.xml` with `notification` only.
+**Files:** Create `notify/StandingMessage.kt`; modify `Notifier.kt` (delete intent), `ReplyReceiver.kt` (`ACTION_DISMISSED`), `SettingsActivity.kt` (post on Save); create `app/src/main/res/xml/automotive_app_desc.xml` with `<uses name="notification" />` only, and the manifest's `com.google.android.gms.car.application` meta-data pointing at it, as in the spike; test `notify/StandingMessageTest.kt`.
 
-- `object StandingMessage { const val REPOST_AFTER_READ: Boolean = <from M0>; fun post(context: Context) }`. `REPOST_AFTER_READ` is `false` if M0 step 7 passed (a heard conversation can be replied to again), `true` if only step 8 passed.
-- `post` resets nothing: it posts `SEED` on the quiet channel when the conversation has no unread message from Claude.
-- When `REPOST_AFTER_READ`, the mark-as-read action re-posts `SEED` on the quiet channel after the reply is heard.
-- Tests: `saving settings posts the standing message`; `the standing message is quiet` (channel importance `IMPORTANCE_LOW`); `after a reply is heard the standing message comes back` (only when `REPOST_AFTER_READ`).
+**Interfaces:**
+- Consumes: `Notifier`, `ConversationStore`, `Turns` (Task 3); `AppSettings` (Task 2).
+- Produces: `object StandingMessage { fun post(context: Context) }`, and `Notifier.ACTION_DISMISSED`.
+
+- `StandingMessage.post` resets nothing. If Claude's notification is not showing, it calls `Notifier.post(context, alert = false, quiet = true)`, which shows the conversation's newest run (`SEED` alone on a fresh conversation). If it is showing, it does nothing.
+- It is called on **Save** in the settings screen and when the notification is swiped away: `Notifier` sets a delete intent to `ReplyReceiver` with action `ACTION_DISMISSED`.
+- No re-post after a reply is heard (M0 step 7 passed).
+- Tests:
+  - `saving settings posts the standing message`: one active notification whose style's messages are `["What do you need?"]`.
+  - `the standing message is quiet`: on channel `claude_quiet` (`IMPORTANCE_LOW`) with `FLAG_ONLY_ALERT_ONCE` set.
+  - `posting while a message is showing changes nothing`: after a reply on `claude_loud`, `post` leaves that notification as it is (same channel, same messages).
+  - `swiping the message away posts it again quietly`: send the notification's `deleteIntent`; after idling, one active notification on `claude_quiet` with the conversation's newest run.
 - Commit: `"Keep a message from Claude waiting to be replied to"`
 
 ### Task N2: Back after a reboot
@@ -323,9 +343,11 @@ Only if the gate picks N. Record, in this plan, which of M0 steps 7 and 8 passed
 
 ## Hardware checklist for Nick
 
-Run on the Pixel 9 with the DHU (as in `docs/m0-desktop-head-unit.md`), then in the real car, parked. **Steps are never renumbered or removed.** A step that stops applying is struck through and kept; new steps go at the end. Each step names the assumptions it confirms (see the next section). Report, for each step, what you observed and the `adb logcat -d -s HeyClaude` output.
+Run on the phone (a Pixel 9 Pro XL, Android 17). **Steps are never renumbered or removed.** A step that stops applying is struck through and kept; new steps go at the end. Each step names the assumptions it confirms (see the next section). Report, for each step, what you observed. Run `adb logcat -G 16M` before starting, and send `adb logcat -d -s HeyClaude` at the end; away from the laptop, a screenshot of what you saw will do.
 
-Steps 1 to 12 apply to both branches. Steps 13 to 15 are Branch T only, 16 to 19 Branch N only. Skip the other branch's steps and say so.
+M0 showed that the DHU does not display Claude N's messages and the real car does. So every step that needs the car (8 to 11, 16, 17, 20 and 21) runs **in the real car, parked**, connected wirelessly as usual unless the step says otherwise. Steps 1 to 7 need only the phone and the laptop.
+
+Steps 13 to 15 were for Branch T and are struck through. Steps 12 and 19 are struck through because the preamble now covers them.
 
 ### 1. Install
 Uninstall the M0 apps (`adb uninstall io.github.sdnick484.heyclaude.spike.t`, then `.spike.n`), then `adb install` the APK from the `hey-claude-debug-apk` CI artifact. **Observe:** an app called **Claude** in the phone's launcher. Each CI run signs with a new debug key, so a later build needs `adb uninstall io.github.sdnick484.heyclaude` first, and the settings must be entered again. Confirms: CI-DEBUG-KEY.
@@ -349,64 +371,80 @@ Save a deliberately wrong secret and tap **Send test message**. **Observe:** `Th
 Reply to Claude's notification by typing `what is two plus two`. **Observe:** a new message from Claude within 60 seconds that answers it.
 
 ### 8. A turn from the car that uses a tool
-On the DHU, start a turn the way your branch's first step says (T: step 13, N: step 16) and ask something that needs one of your MCP servers. **Observe:** the reply is announced and read aloud without a tap, however long it took; note roughly how long. The relay log shows a tool in `tools`. Confirms: AA-REPLY-ANNOUNCED-LATE, ANDROID-FGS-FROM-REPLY (N) or ANDROID-FGS-FROM-CAR (T), ANDROID-FGS-NOTIFICATION-QUIET.
+In the car, start a turn as in step 16 and ask something that needs one of your MCP servers. **Observe:** when the reply arrives, the message sound plays, however long it took; note roughly how long. Tapping the message reads it aloud. Nothing is announced while the turn is running. The relay log shows a tool in `tools`. Confirms: AA-REPLY-ANNOUNCED-LATE, ANDROID-FGS-FROM-REPLY, ANDROID-FGS-NOTIFICATION-QUIET.
 
 ### 9. A follow-up keeps the conversation
 Reply by voice to step 8's answer with a follow-up that only makes sense in context. **Observe:** the answer uses the context, and the relay log shows the same conversation prefix for both turns.
 
 ### 10. No connection
-Leave the phone connected by USB, turn on airplane mode, and start a turn from the car. **Observe:** `I couldn't reach the relay. Check the phone's connection and try again.` is read aloud. Turn airplane mode off.
+Parked away from any Wi-Fi network the phone joins, turn off mobile data (not airplane mode, which would drop wireless Android Auto) and start a turn from the car. **Observe:** the message sound, and on tapping, `I couldn't reach the relay. Check the phone's connection and try again.` Turn mobile data back on.
 
 ### 11. The passphrase stays hidden
 Only if your deployed relay has a gate (its `relay.toml` is not visible to this plan), and only near home. Ask for the gated action. **Observe:** `Say your passphrase.` is read aloud. Say a **wrong** phrase on purpose. **Observe:** `That didn't match, so I left it alone.`; on the phone, the conversation shows `(passphrase)` where you spoke; `adb logcat -d | grep -i '<one word you said>'` prints nothing. Also note whether Android Auto itself showed your words on the car screen before sending. Confirms: AA-SHOWS-DICTATION, RELAY-GATE-DEPLOYED.
 
-### 12. In the real car
-Parked, with the M1 APK installed and Android Auto's Unknown sources on, plug in and repeat step 8 and step 9. **Observe:** the same as on the DHU.
+### 12. ~~In the real car~~
+Not needed: steps 8 to 11 now run in the real car (see the preamble).
 
-### 13. (T) Start a turn with nothing waiting
+### 13. ~~(T) Start a turn with nothing waiting~~
+Not run: Branch T was not built.
+
 Open **Claude** in the car's launcher and tap the conversation. **Observe:** dictation opens; the reply is read aloud. `adb logcat -d | grep -i 'host'` shows no host-validation refusal. Confirms: AA-T-EMPTY-START, CAL-HOST-ALLOWLIST, CAL-API-LEVEL-7.
 
-### 14. (T) New conversation
+### 14. ~~(T) New conversation~~
+Not run: Branch T was not built.
+
 Tap **New conversation**, then ask a follow-up to the last answer. **Observe:** the car screen shows only `What do you need?` before you speak; Claude has no memory of the last turn; the relay log shows a new conversation prefix.
 
-### 15. (T) The real car's launcher
+### 15. ~~(T) The real car's launcher~~
+Not run: Branch T was not built. M0 step 10 answered it.
+
 Parked, plugged in. **Observe:** is **Claude** in the real car's launcher? Confirms: AA-T-REAL-CAR-SIDELOAD.
 
 ### 16. (N) The standing message
-After step 2, **observe** `What do you need?` from Claude in the car's notifications (DHU). Tap it, reply by voice, and hear the answer. Confirms: AA-N-QUIET-REACHABLE.
+After step 2, in the car, **observe** **Claude** in the launcher and `What do you need?` in the car's notifications. Tap it, reply by voice, then tap the answer when its sound plays and hear it. Confirms: AA-N-QUIET-REACHABLE.
 
 ### 17. (N) A second turn with nothing new arriving
-After hearing an answer, start another turn without any new message arriving, by whichever route M0 showed works. **Observe:** the turn goes through. Confirms: AA-N-REENTRY.
+After hearing an answer, tap **Claude** in the car's launcher and reply, with no new message having arrived (the route M0 step 7 showed works). **Observe:** the turn goes through. Confirms: AA-N-REENTRY.
 
 ### 18. (N) After a reboot
 Reboot the phone, unlock it, do not open Claude. **Observe:** `What do you need?` is back in the notifications. Confirms: ANDROID-BOOT-NOTIFICATION.
 
-### 19. (N) In the real car
-Parked, repeat step 16. **Observe:** the same as on the DHU.
+### 19. ~~(N) In the real car~~
+Not needed: step 16 now runs in the real car (see the preamble).
+
+### 20. (N) Swiped away
+On the phone, swipe Claude's message away. **Observe:** within a few seconds it is back on the phone, quietly (no sound), and the car still shows Claude's conversation. Confirms: AA-N-DISMISS-REMOVES.
+
+### 21. (N) Over USB
+In the same car, connect by USB instead of wirelessly and repeat step 16. **Observe:** Claude is in the launcher and the turn goes through. Confirms: AA-USB-VS-WIRELESS.
 
 ---
 
-## Assumptions nobody has verified
+## Assumptions
 
-Each has a name the checklist cites. Status for all: **unchecked**.
+Each has a name the checklist cites. Status is **unchecked** unless the entry says otherwise. "M0 run" means the run on 2026-12-05 recorded in `docs/m0-desktop-head-unit.md` (Pixel 9 Pro XL, Android 17, Android Auto 18.1.664444, DHU 2.0, and the real car, parked).
 
 **Android Auto**
-- **AA-T-EMPTY-START**: tapping a templated `ConversationItem` with no unread message opens dictation and delivers `onTextReply`. M0 steps 1 to 4 test this; not recorded.
-- **AA-T-REAL-CAR-SIDELOAD**: a sideloaded Car App Library messaging app appears in a real car's launcher with Unknown sources on. The Android docs say it does not. M0 step 10 and M1 step 15.
-- **AA-N-REENTRY**: a notification conversation that has been heard can be replied to again with no new message. M0 step 7.
-- **AA-N-QUIET-REACHABLE**: a message on a low-importance channel can still be found and replied to in the car. M0 step 8.
-- **AA-REPLY-ANNOUNCED-LATE**: a `MessagingStyle` message posted 10 to 60 seconds after dictation is announced and read aloud without a tap. M0 tested a 3 second delay only.
+- **AA-T-EMPTY-START**: tapping a templated `ConversationItem` with no unread message opens dictation and delivers `onTextReply`. **Verified on the DHU only** (M0 run, steps 2 and 4); it never ran in the real car. Not relied on: Branch T was not built.
+- **AA-T-REAL-CAR-SIDELOAD**: a sideloaded Car App Library messaging app appears in a real car's launcher and opens its car screen. **Contradicted** (M0 run, step 10): over USB the car did not list Claude T; wirelessly it was listed, but tapping it opened Android Auto's own messaging screen and its car screen never started. Not relied on.
+- **AA-N-REENTRY**: a notification conversation that has been heard can be replied to again with no new message. **Verified** (M0 run, step 7, real car, wireless). M1 step 17 re-checks it on the real app.
+- **AA-N-QUIET-REACHABLE**: a message on a low-importance channel can still be found and replied to in the car. **Verified** (M0 run, step 8, real car, wireless). M1 step 16.
+- **AA-REPLY-ANNOUNCED-LATE**: corrected after the M0 run, which found that a new message is read aloud only when tapped. The claim is now: a `MessagingStyle` reply on a high-importance channel, posted 10 to 60 seconds after dictation, plays the message sound in the car and is read aloud when tapped. **Verified at a 3 second delay** (M0 run, Claude N); unchecked at 10 to 60 seconds (M1 step 8). Claude T's messages were silent, not explained; not relied on.
 - **AA-SHOWS-DICTATION**: whether Android Auto shows or keeps the dictated text (the passphrase) outside the app. The app cannot control this either way; the checklist only records it.
+- **AA-SUGGESTED-REPLIES**: Android Auto offers suggested replies, and a tapped one arrives through the same reply action as speech, as text. **Verified** (M0 run: emoji chips arrived as `HEARD via notification reply action`).
+- **AA-DHU-SHOWS-N**: the DHU shows a sideloaded notification-only app's messages. **Contradicted** on DHU 2.0 with Android Auto 18.1 (M0 run, steps 6 and 8, Unknown sources on), while the real car showed them. Not explained. That is why the car steps run in the real car.
+- **AA-USB-VS-WIRELESS**: an app that works in the car wirelessly also works over USB. Seen once, not explained: over USB the same car showed neither Claude T nor its messages; wirelessly it showed both. Claude N was listed over USB but not tried further. M1 step 21.
+- **AA-N-DISMISS-REMOVES**: swiping Claude's message away on the phone removes the conversation from the car, and the quiet re-post brings it back. M1 step 20.
 
 **Android platform**
 - **ANDROID-FGS-FROM-REPLY**: a `shortService` foreground service may be started from a notification reply broadcast while the app is in the background, under Android 14+ background-start rules.
-- **ANDROID-FGS-FROM-CAR** (T): the same from a Car App Library `ConversationCallback` while the app is bound by the car host.
+- ~~**ANDROID-FGS-FROM-CAR** (T)~~: the same from a Car App Library `ConversationCallback`. Not relied on: Branch T was not built.
 - **ANDROID-FGS-NOTIFICATION-QUIET**: the foreground service's own low-importance notification is not announced in the car.
-- **ANDROID-KEYSTORE-SURVIVES**: the Keystore key and the sealed prefs survive a force stop and a reboot on the Pixel 9.
-- **ANDROID-BOOT-NOTIFICATION** (N): a notification posted from `BOOT_COMPLETED` before the app is opened reaches the car.
+- **ANDROID-KEYSTORE-SURVIVES**: the Keystore key and the sealed prefs survive a force stop and a reboot on the Pixel 9 Pro XL.
+- **ANDROID-BOOT-NOTIFICATION**: a notification posted from `BOOT_COMPLETED` before the app is opened reaches the car.
 - **CI-DEBUG-KEY**: each CI run signs with a fresh debug key, so installing over an earlier CI build fails and an uninstall loses the settings and the Keystore key. Inferred from how AGP creates a debug keystore on a fresh runner; not observed.
 
-**Car App Library** (T)
+**Car App Library** (T): not relied on, Branch T was not built.
 - **CAL-HOST-ALLOWLIST**: `androidx.car.app`'s `hosts_allowlist_sample` admits the Android Auto host on Nick's phone and the DHU.
 - **CAL-API-LEVEL-7**: the Android Auto host on the phone supports Car API level 7 (`ConversationItem`). Implied for the DHU if M0 step 1 passed.
 
