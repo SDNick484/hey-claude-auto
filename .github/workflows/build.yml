@@ -28,12 +28,9 @@ jobs:
       # The wrapper jar is the one binary in this repo. Check it is a genuine Gradle release.
       - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      - name: Test, lint and build the debug APKs
+      - name: Test, lint and build the debug APK
         run: >
           ./gradlew --no-daemon --console=plain
-          :spike:testTemplatedDebugUnitTest :spike:testNotifDebugUnitTest
-          :spike:lintTemplatedDebug :spike:lintNotifDebug
-          :spike:assembleDebug
           :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
       # This is how the app reaches the phone: download the artifact and adb install it.
@@ -44,14 +41,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # The M0 spike, kept until the M1 hardware checklist has passed.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: hey-claude-m0-debug-apks
-          path: spike/build/outputs/apk/*/debug/*.apk
-          if-no-files-found: error
-          retention-days: 30
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -59,7 +48,5 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
-            spike/build/reports/
-            spike/build/test-results/
           if-no-files-found: ignore
           retention-days: 7

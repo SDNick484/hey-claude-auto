@@ -10,7 +10,7 @@ to the Play Store.
 
 ## Status
 
-Milestone 0, a throwaway spike in `spike/`, has answered its question: in a
+Milestone 0, a throwaway spike since removed, answered its question: in a
 real car, a messaging-notification app (no Car App Library) can start a turn
 with nothing new waiting. The results are in
 [docs/m0-desktop-head-unit.md](docs/m0-desktop-head-unit.md). Milestone 1 is
@@ -24,10 +24,10 @@ passphrase step has not run yet.
 
 ## Building
 
-CI tests, lints and builds debug APKs on every pull request and attaches them
-to the workflow run as artifacts: `hey-claude-debug-apk` is the app, and
-`hey-claude-m0-debug-apks` the M0 spike. To build locally you need a JDK (17 or
-newer) and the Android SDK, with `ANDROID_HOME` pointing at it:
+CI tests, lints and builds the debug APK on every pull request and attaches it
+to the workflow run as the artifact `hey-claude-debug-apk`. To build locally
+you need a JDK (17 or newer) and the Android SDK, with `ANDROID_HOME` pointing
+at it:
 
 ```sh
 ./gradlew :app:assembleDebug

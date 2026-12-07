@@ -1,5 +1,8 @@
 # Milestone 0: trying the spike on the Desktop Head Unit
 
+The spike's code has been removed (issue #8). Commit `51cfea2` is the last one
+that has it, in `spike/`, and this page stays as the record of what it found.
+
 Milestone 0 answers one question: can a turn be started from the car screen
 when no message is waiting? It builds two throwaway apps that can be installed
 side by side:
