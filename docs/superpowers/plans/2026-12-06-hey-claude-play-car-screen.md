@@ -147,14 +147,14 @@ With the car screen, Hey Claude is reachable from the car launcher without any n
 
 Numbered, never renumbered or removed. Record each result under its step, dated. Run `adb logcat -G 16M` before starting, and again after any reboot. The car steps are in the real car, parked, connected wirelessly unless the step says otherwise.
 
-**Run 1** (the only run so far): 2026-12-08, steps 1 to 5, wireless. Driven by Nick on the Pixel 9 Pro XL (Android 17, Android Auto 18.1.664444) with Hey Claude `m2`, version code 24, installed from Play's internal testing track (`installer=com.android.vending`), in the same car as M0 and M1, parked. Evidence: what Nick saw and heard, reported after the run, and the phone's logcat, pulled over `adb` at 16:54 (times below are the phone's). The relay's log was not read. Results under each step, marked "Run 1".
+**Run 1** (the only run so far): 2026-12-08, steps 1 to 5, wireless. Driven by Nick on the Pixel 9 Pro XL (Android 17, Android Auto 18.1.664444) with Hey Claude `m2`, version code 24, installed from Play's internal testing track (`installer=com.android.vending`), in the same car as M0 and M1, parked. Evidence: what Nick saw and heard, reported after the run, the phone's logcat, pulled over `adb` at 16:54; and the relay's log on its host, read through the Proxmox MCP. Phone and relay clocks agree to the second. Results under each step, marked "Run 1".
 
 | Step | Run 1 |
 |---|---|
 | 1, 2 | Pass |
 | 3 | Pass |
-| 4 | Partial: the turn and the answer work, but the reply went through Android Auto's messaging path, not the car screen's callback |
-| 5 | Pass in the car (screen reset, no memory of the last turn); the relay's prefix not checked |
+| 4 | Partial: the turns and answers work, but the replies went through Android Auto's messaging path, not the car screen's callback |
+| 5 | Pass |
 | 6, 7 | Not run |
 
 ### 1. Build and upload
@@ -192,7 +192,7 @@ On that screen, tap the conversation and dictate a question. **Observe:**
 
 Confirms: AA-T-EMPTY-START (real car), ANDROID-FGS-FROM-CAR.
 
-**Run 1:** partial. Nick opened the message, tapped **Play aloud**, heard it, and replied by voice. The answer arrived **with the message sound**, and was read only after another tap on **Play aloud**. Three turns succeeded, at 16:00:18, 16:00:55 and 16:01:47, 2.0 to 3.6 seconds each. In the log, each started from the notification's reply action (`ReplyReceiver`, `TurnService` started under a `NotificationManager` allowlist), and the host had not yet bound the car screen; it first did at 16:06:19. Nick believes he started from the launcher entry, but is not certain. The later turn from the car screen session (step 5) went the same way. So dictation was opened by Android Auto's own messaging view, the M0 pattern for Claude T, and the car screen's `onTextReply` was not seen to run. AA-T-EMPTY-START and ANDROID-FGS-FROM-CAR stay unchecked. To finish: tap the **Claude** row on the Hey Claude screen and dictate, then check the log. A start through the car screen has no `NotificationManager` allowlist reason on its `TurnService` line. The message sound played this time, unlike M1 run 1 (AA-REPLY-ANNOUNCED-LATE); not explained. The relay's log was not read.
+**Run 1:** partial. Nick opened the message, tapped **Play aloud**, heard it, and replied by voice. The answer arrived **with the message sound**, and was read only after another tap on **Play aloud**. Three turns succeeded, at 16:00:18, 16:00:55 and 16:01:47, 2.0 to 3.6 seconds each. In the log, each started from the notification's reply action (`ReplyReceiver`, `TurnService` started under a `NotificationManager` allowlist), and the host had not yet bound the car screen; it first did at 16:06:19. Nick believes he started from the launcher entry, but is not certain. The later turn from the car screen session (step 5) went the same way. So dictation was opened by Android Auto's own messaging view, the M0 pattern for Claude T, and the car screen's `onTextReply` was not seen to run. AA-T-EMPTY-START and ANDROID-FGS-FROM-CAR stay unchecked. To finish: tap the **Claude** row on the Hey Claude screen and dictate, then check the log. A start through the car screen has no `NotificationManager` allowlist reason on its `TurnService` line. The relay logged the three turns at 16:00:17, 16:00:54 and 16:01:47, all in conversation `uEhRQW_h`, `client=android-auto`, `outcome=ok`. The message sound played this time, unlike M1 run 1 (AA-REPLY-ANNOUNCED-LATE); not explained.
 
 ### 5. New conversation
 Tap **New conversation**, then ask a follow-up to the last answer. **Observe:**
@@ -200,7 +200,7 @@ Tap **New conversation**, then ask a follow-up to the last answer. **Observe:**
 - Claude has no memory of the last turn.
 - The relay log shows a new conversation prefix.
 
-**Run 1:** pass in the car; the relay's log not read. Nick tapped **New conversation**, and the message was replaced by `What do you need?`. In the log, the screen redrew at 16:06:22 and the notification was posted again at 16:06:23. He then asked by voice. The turn succeeded at 16:06:49 (2.9 seconds), through the notification's reply action (see step 4). The answer chimed, he believes, and was read after a tap on **Play aloud**. Nick's follow-up to the last answer showed no memory of it. The relay's log was not read, so the new prefix itself is unchecked. The host logged `Delaying template update for ListTemplate ... too many refreshes in a short span of time` at 16:06:49: three screen updates in about three seconds (16:06:22, 16:06:46, 16:06:49). The host delayed the last one, not dropped it.
+**Run 1:** pass. Nick tapped **New conversation**, and the message was replaced by `What do you need?`. In the log, the screen redrew at 16:06:22 and the notification was posted again at 16:06:23. He then asked by voice. The turn succeeded at 16:06:49 (2.9 seconds), through the notification's reply action (see step 4). The answer chimed, he believes, and was read after a tap on **Play aloud**. Nick's follow-up to the last answer showed no memory of it. The relay logged `POST /v1/conversations/uEhRQW_h.../end` at 16:06:22, one second after the tap, and the next turn at 16:06:48 under a new conversation, `WpDQrFCw`. The host logged `Delaying template update for ListTemplate ... too many refreshes in a short span of time` at 16:06:49: three screen updates in about three seconds (16:06:22, 16:06:46, 16:06:49). The host delayed the last one, not dropped it.
 
 ### 6. Over USB
 Repeat steps 3 and 4 connected by USB. **Observe:** the same results.
