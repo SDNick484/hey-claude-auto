@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Claude</string>
+    <string name="app_name">Hey Claude</string>
 
     <string name="relay_url_hint">Relay URL</string>
     <string name="client_id_hint">Client ID</string>
@@ -24,4 +24,5 @@
 
     <string name="channel_running">Turn in progress</string>
     <string name="working_on_it">Working on it</string>
+    <string name="new_conversation">New conversation</string>
 </resources>

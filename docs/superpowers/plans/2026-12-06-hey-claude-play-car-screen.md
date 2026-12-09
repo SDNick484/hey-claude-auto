@@ -147,19 +147,33 @@ With the car screen, Hey Claude is reachable from the car launcher without any n
 
 Numbered, never renumbered or removed. Record each result under its step, dated. Run `adb logcat -G 16M` before starting, and again after any reboot. The car steps are in the real car, parked, connected wirelessly unless the step says otherwise.
 
+**Run 1** (the only run so far): 2026-12-08, steps 1 to 5, wireless. Driven by Nick on the Pixel 9 Pro XL (Android 17, Android Auto 18.1.664444) with Hey Claude `m2`, version code 24, installed from Play's internal testing track (`installer=com.android.vending`), in the same car as M0 and M1, parked. Evidence: what Nick saw and heard, reported after the run, the phone's logcat, pulled over `adb` at 16:54; and the relay's log on its host, read through the Proxmox MCP. Phone and relay clocks agree to the second. Results under each step, marked "Run 1".
+
+| Step | Run 1 |
+|---|---|
+| 1, 2 | Pass |
+| 3 | Pass |
+| 4 | Partial: the turns and answers work, but the replies went through Android Auto's messaging path, not the car screen's callback |
+| 5 | Pass |
+| 6, 7 | Not run |
+
 ### 1. Build and upload
 On the laptop, in the repo at the PR's commit:
 
 ```
 $ stty -echo; read -r HEY_CLAUDE_UPLOAD_PASSWORD; stty echo
 $ export HEY_CLAUDE_UPLOAD_PASSWORD
-$ ./gradlew :app:bundleRelease
+$ ./gradlew --no-daemon --no-configuration-cache :app:bundleRelease
 ```
 
-Type each line on its own; the `read` takes the password unseen. Close the shell afterwards. In Play Console, open the internal testing track, create a release, upload `app/build/outputs/bundle/release/app-release.aab`, accept **Play App Signing**, add yourself as a tester, and roll the release out. **Observe:** Play accepts the bundle. Note anything it asks about Android Auto, and how long until the release is available. A second upload needs a new commit, because Play refuses a repeated version code. Confirms: PLAY-ACCEPTS-CAR-APP, PLAY-INTERNAL-NO-AA-REVIEW.
+Type each line on its own; the `read` takes the password unseen. Close the shell afterwards. The two flags keep the password from outliving the shell: Gradle's background daemon would otherwise hold it in memory for up to three hours, and the configuration cache would store it (encrypted) under `.gradle/`. In Play Console, open the internal testing track, create a release, upload `app/build/outputs/bundle/release/app-release.aab`, accept **Play App Signing**, add yourself as a tester, and roll the release out. **Observe:** Play accepts the bundle. Note anything it asks about Android Auto, and how long until the release is available. A second upload needs a new commit, because Play refuses a repeated version code. Confirms: PLAY-ACCEPTS-CAR-APP, PLAY-INTERNAL-NO-AA-REVIEW.
+
+**Run 1:** pass, reported by Nick. Play accepted the bundle, and the release reached the phone from the internal testing track. What Play asked about Android Auto, and how long the release took to arrive, were not reported.
 
 ### 2. Install from Play
 `adb uninstall io.github.sdnick484.heyclaude`. This removes the sideloaded app and its settings. Open the internal testing opt-in link on the phone, accept, and install **Hey Claude** from Play. Enter the settings again. **Observe:** **Hey Claude** is in the phone's launcher, and **Send test message** answers.
+
+**Run 1:** pass, reported by Nick. `pm list packages -i` shows `installer=com.android.vending`, version `m2`, version code 24.
 
 ### 3. The car opens the screen
 In the car, wirelessly, open the car's launcher. **Observe:**
@@ -167,6 +181,8 @@ In the car, wirelessly, open the car's launcher. **Observe:**
 - Does tapping the car app's entry show a list with one conversation, **Claude**, and a **New conversation** button? `adb logcat -d | grep -i 'host'` should show no host refusal.
 
 Confirms: PLAY-CAR-SCREEN-RUNS, CAL-HOST-ALLOWLIST, CAL-API-LEVEL-7.
+
+**Run 1:** pass. Nick saw one **Hey Claude** entry in the car's launcher, not two. Tapping it showed the conversation and a **New conversation** button at the top right. At 16:06:19 the host logged `HostConfig` for `.car.ClaudeCarAppService` (library 1.7.0, min Car API level 7, host API 1 to 9) and received a `ListTemplate`. No host refusal appears anywhere in the log.
 
 ### 4. A turn with nothing waiting
 On that screen, tap the conversation and dictate a question. **Observe:**
@@ -176,19 +192,27 @@ On that screen, tap the conversation and dictate a question. **Observe:**
 
 Confirms: AA-T-EMPTY-START (real car), ANDROID-FGS-FROM-CAR.
 
+**Run 1:** partial. Nick opened the message, tapped **Play aloud**, heard it, and replied by voice. The answer arrived **with the message sound**, and was read only after another tap on **Play aloud**. Three turns succeeded, at 16:00:18, 16:00:55 and 16:01:47, 2.0 to 3.6 seconds each. In the log, each started from the notification's reply action (`ReplyReceiver`, `TurnService` started under a `NotificationManager` allowlist), and the host had not yet bound the car screen; it first did at 16:06:19. Nick believes he started from the launcher entry, but is not certain. The later turn from the car screen session (step 5) went the same way. So dictation was opened by Android Auto's own messaging view, the M0 pattern for Claude T, and the car screen's `onTextReply` was not seen to run. AA-T-EMPTY-START and ANDROID-FGS-FROM-CAR stay unchecked. To finish: tap the **Claude** row on the Hey Claude screen and dictate, then check the log. A start through the car screen has no `NotificationManager` allowlist reason on its `TurnService` line. The relay logged the three turns at 16:00:17, 16:00:54 and 16:01:47, all in conversation `uEhRQW_h`, `client=android-auto`, `outcome=ok`. The message sound played this time, unlike M1 run 1 (AA-REPLY-ANNOUNCED-LATE); not explained.
+
 ### 5. New conversation
 Tap **New conversation**, then ask a follow-up to the last answer. **Observe:**
 - The screen shows only `What do you need?` before you speak.
 - Claude has no memory of the last turn.
 - The relay log shows a new conversation prefix.
 
+**Run 1:** pass. Nick tapped **New conversation**, and the message was replaced by `What do you need?`. In the log, the screen redrew at 16:06:22 and the notification was posted again at 16:06:23. He then asked by voice. The turn succeeded at 16:06:49 (2.9 seconds), through the notification's reply action (see step 4). The answer chimed, he believes, and was read after a tap on **Play aloud**. Nick's follow-up to the last answer showed no memory of it. The relay logged `POST /v1/conversations/uEhRQW_h.../end` at 16:06:22, one second after the tap, and the next turn at 16:06:48 under a new conversation, `WpDQrFCw`. The host logged `Delaying template update for ListTemplate ... too many refreshes in a short span of time` at 16:06:49: three screen updates in about three seconds (16:06:22, 16:06:46, 16:06:49). The host delayed the last one, not dropped it.
+
 ### 6. Over USB
 Repeat steps 3 and 4 connected by USB. **Observe:** the same results.
+
+**Run 1:** not run.
 
 ### 7. Nothing left behind (after Task 3)
 On a build with Task 3, save the settings, reboot the phone, and swipe away any Claude notification. **Observe:**
 - Nothing from Claude stays on the phone.
 - In the car, Hey Claude's screen still opens, and step 4 still works.
+
+**Run 1:** not run; Task 3 is not built yet.
 
 ---
 
@@ -196,11 +220,11 @@ On a build with Task 3, save the settings, reboot the phone, and swipe away any 
 
 Status **unchecked** unless stated. Names shared with the M1 plan keep their meaning there.
 
-- **PLAY-ACCEPTS-CAR-APP**: Play accepts an internal testing bundle that declares a Car App Library messaging service. Step 1.
-- **PLAY-INTERNAL-NO-AA-REVIEW**: an internal testing release reaches the phone without Google's Android Auto review. Unknown; the docs are not explicit for internal testing. Step 1.
-- **PLAY-CAR-SCREEN-RUNS**: the real car opens the car screen of a Car App Library app installed from Play, which it refused for a sideloaded one (M0 AA-T-REAL-CAR-SIDELOAD). Step 3.
-- **CAL-HOST-ALLOWLIST**: the library's sample allow-list admits the car's Android Auto host. Step 3.
-- **CAL-API-LEVEL-7**: the car's Android Auto host supports Car API level 7 (`ConversationItem`). Verified on the DHU (M0); step 3 for the car.
-- **AA-T-EMPTY-START**: tapping a templated conversation with nothing unread opens dictation. Verified on the DHU (M0); step 4 for the car.
-- **ANDROID-FGS-FROM-CAR**: `TurnService` may start from the car screen's callback. Step 4.
+- **PLAY-ACCEPTS-CAR-APP**: Play accepts an internal testing bundle that declares a Car App Library messaging service. Step 1. **Verified** (run 1, step 1): Play accepted the `m2` bundle on the internal testing track.
+- **PLAY-INTERNAL-NO-AA-REVIEW**: an internal testing release reaches the phone without Google's Android Auto review. Unknown; the docs are not explicit for internal testing. Step 1. **Verified** (run 1, steps 1 to 3): the internal release installed from Play and its car screen ran in the car. Nick did not report any Android Auto review step.
+- **PLAY-CAR-SCREEN-RUNS**: the real car opens the car screen of a Car App Library app installed from Play, which it refused for a sideloaded one (M0 AA-T-REAL-CAR-SIDELOAD). Step 3. **Verified** (run 1, step 3): one Hey Claude entry in the car's launcher; tapping it showed the conversation list and **New conversation**.
+- **CAL-HOST-ALLOWLIST**: the library's sample allow-list admits the car's Android Auto host. Step 3. **Verified** (run 1, step 3): the car's host bound the car app service and drew its list; no refusal in the log.
+- **CAL-API-LEVEL-7**: the car's Android Auto host supports Car API level 7 (`ConversationItem`). Verified on the DHU (M0); step 3 for the car. **Verified** (run 1, step 3): the host reported API 1 to 9 against the app's minimum of 7 and showed the `ConversationItem`.
+- **AA-T-EMPTY-START**: tapping a templated conversation with nothing unread opens dictation. Verified on the DHU (M0); step 4 for the car. Run 1, step 4: partial. Every turn reached the app through the notification's reply action, so the car screen's tap was not seen to open dictation.
+- **ANDROID-FGS-FROM-CAR**: `TurnService` may start from the car screen's callback. Step 4. Run 1, step 4: partial. Not exercised: `TurnService` started only from the notification reply (allowed every time, including at 16:06:46 while the car screen was bound).
 - **VERSIONCODE-MONOTONIC**: the commit count only grows on `main`. It holds as long as history is never rewritten, which Nick's rules forbid.
