@@ -1,3 +1,4 @@
+# Weekly and grouped: at most one PR per ecosystem on a Monday.
 version: 2
 updates:
   # Covers gradle/libs.versions.toml and the Gradle wrapper.
@@ -5,11 +6,17 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: monday
     groups:
-      androidx:
-        patterns: ["androidx.*"]
+      gradle:
+        patterns: ["*"]
 
+  # The action SHAs pinned in .github/workflows/.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
