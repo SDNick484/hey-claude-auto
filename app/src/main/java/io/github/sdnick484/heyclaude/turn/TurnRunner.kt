@@ -70,12 +70,20 @@ class TurnRunner(
         return api.turn(request)
     }
 
-    /** Ends the current conversation on the relay, if there is one, and starts afresh here. */
+    /**
+     * Starts afresh here at once, then asks the relay to forget the old conversation. The relay can
+     * take a minute to answer, or fail; neither may hold up the screen or end the process. A relay
+     * that never hears also forgets it by itself after its idle time.
+     */
     fun newConversation() {
         val id = conversation.conversationId()
-        val current = settings()
-        if (id != null && current != null) relay(current).endConversation(id)
         conversation.reset()
+        if (id == null) return
+        try {
+            settings()?.let { relay(it).endConversation(id) }
+        } catch (e: Exception) {
+            Log.w(TAG, "ending a conversation failed: ${e.javaClass.simpleName}")
+        }
     }
 
     private fun log(outcome: TurnOutcome, millis: Long) {

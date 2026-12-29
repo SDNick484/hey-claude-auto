@@ -202,6 +202,37 @@ class TurnRunnerTest {
     }
 
     @Test
+    fun `new conversation resets before asking the relay to end the old one`() {
+        relay.answer(TurnOutcome.Reply("c1", "Four.", false))
+        runner.run("two plus two")
+        var seenByRelay: List<String>? = null
+        val watching = object : io.github.sdnick484.heyclaude.relay.RelayApi by relay {
+            override fun endConversation(id: String): Boolean {
+                seenByRelay = texts()
+                return true
+            }
+        }
+
+        TurnRunner({ EXAMPLE_SETTINGS }, conversation, { watching }).newConversation()
+
+        assertEquals(listOf("What do you need?"), seenByRelay)
+    }
+
+    @Test
+    fun `a relay fault while ending a conversation is not fatal`() {
+        relay.answer(TurnOutcome.Reply("c1", "Four.", false))
+        runner.run("two plus two")
+        val failing = object : io.github.sdnick484.heyclaude.relay.RelayApi by relay {
+            override fun endConversation(id: String): Boolean = throw IllegalStateException("boom")
+        }
+
+        TurnRunner({ EXAMPLE_SETTINGS }, conversation, { failing }).newConversation()
+
+        assertNull(conversation.conversationId())
+        assertEquals(listOf("What do you need?"), texts())
+    }
+
+    @Test
     fun `turns run one at a time in the order heard`() {
         val shared = FakeRelay().answer(TurnOutcome.Reply("c1", "One.", false), TurnOutcome.Reply("c1", "Two.", false))
         useFakeRelay(shared)

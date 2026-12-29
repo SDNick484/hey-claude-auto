@@ -21,6 +21,11 @@ under each step of the plan's checklist): it works in the car, from the
 launcher and from replies, over Wi-Fi and USB. Answers arrive in the car
 without the message sound, which is still being looked into, and the garage
 passphrase step has not run yet.
+The car screen with **New conversation**
+([plan](docs/superpowers/plans/2026-12-06-hey-claude-play-car-screen.md)) has
+had one hardware run from Play's internal testing track: the car opens it, and
+New conversation starts afresh. Replies still reach the app through Android
+Auto's messaging view rather than the car screen's own callback.
 
 ## Building
 
